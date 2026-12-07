@@ -9,7 +9,7 @@ Configure these only in the Preview environment:
 - `TELEGRAM_OIDC_CLIENT_ID`: Client ID from @BotFather → your bot → Login Widget.
 - `TELEGRAM_OIDC_CLIENT_SECRET`: Client Secret from the same screen (secret_text).
 - `TELEGRAM_OIDC_REDIRECT_URI`: exact callback URL, for example `https://<preview-host>/api/auth/telegram/callback`.
-- `TELEGRAM_LOGIN_DB`: D1 binding to the Preview database.
+- `TELEGRAM_CONFIG_DB`: D1 binding to the Preview database.
 
 Register the Preview origin and exact callback URL in BotFather's Allowed URLs. Never expose the Client Secret in frontend code.
 
