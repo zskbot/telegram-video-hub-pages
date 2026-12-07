@@ -35,6 +35,7 @@ export default function VideoPlayer() {
       video.pause();
       video.removeAttribute("src");
       video.load();
+      if (source.startsWith("blob:")) URL.revokeObjectURL(source);
     };
   }, [source]);
 
