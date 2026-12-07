@@ -50,10 +50,14 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     await reply("This account is not authorized to publish. Ask the channel owner to add your numeric Telegram user ID.");
     return Response.json({ ok: true });
   }
+  if (!env.TELEGRAM_CONFIG_DB) {
+    await reply("Preview D1 is unavailable, so this video cannot be ingested safely yet.");
+    return Response.json({ ok: false, error: "Preview D1 is unavailable." }, { status: 503 });
+  }
   const media = message.video || message.document!;
   const sourceId = String(message.chat.id) + ":" + String(message.message_id);
   try {
-    await env.TELEGRAM_CONFIG_DB?.prepare(
+    await env.TELEGRAM_CONFIG_DB.prepare(
       "INSERT INTO video_records (id, source, source_id, title, caption, source_name, media_type, duration_seconds, mime_type, file_id, file_unique_id, chat_id, message_id, message_date, rights_status, metadata_json, updated_at) VALUES (?, 'telegram_bot', ?, ?, ?, ?, 'video', ?, ?, ?, ?, ?, ?, ?, 'quarantined', ?, CURRENT_TIMESTAMP) ON CONFLICT(source, source_id) DO UPDATE SET title=excluded.title, caption=excluded.caption, duration_seconds=excluded.duration_seconds, mime_type=excluded.mime_type, file_id=excluded.file_id, file_unique_id=excluded.file_unique_id, message_date=excluded.message_date, metadata_json=excluded.metadata_json, updated_at=CURRENT_TIMESTAMP"
     ).bind(
       "telegram_bot:" + sourceId, sourceId, (message.caption || media.file_name || "Telegram video").slice(0, 180),
@@ -62,7 +66,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
       message.date ? new Date(message.date * 1000).toISOString() : null,
       JSON.stringify({ senderId, chatType: message.chat.type })
     ).run();
-    await env.TELEGRAM_CONFIG_DB?.prepare("INSERT INTO source_sync_state (source, last_synced_at, last_status, last_error, updated_at) VALUES ('telegram_bot', CURRENT_TIMESTAMP, 'success', NULL, CURRENT_TIMESTAMP) ON CONFLICT(source) DO UPDATE SET last_synced_at=CURRENT_TIMESTAMP, last_status='success', last_error=NULL, updated_at=CURRENT_TIMESTAMP").run();
+    await env.TELEGRAM_CONFIG_DB.prepare("INSERT INTO source_sync_state (source, last_synced_at, last_status, last_error, updated_at) VALUES ('telegram_bot', CURRENT_TIMESTAMP, 'success', NULL, CURRENT_TIMESTAMP) ON CONFLICT(source) DO UPDATE SET last_synced_at=CURRENT_TIMESTAMP, last_status='success', last_error=NULL, updated_at=CURRENT_TIMESTAMP").run();
   } catch {
     await reply("Video metadata could not be saved to Preview D1. Please retry in a moment.");
     return Response.json({ ok: false, error: "D1 ingestion failed." }, { status: 503 });
