@@ -1,4 +1,4 @@
-export type TelegramStatus = { configured: boolean; bot?: { id: number; username?: string; first_name: string }; webhook?: { url: string; pending_update_count: number }; error?: string };
+export type TelegramStatus = { configured: boolean; bot?: { id: number; username?: string; first_name: string }; webhook?: { url: string; pending_update_count: number; last_error_message?: string }; publisher?: { webhookSecretConfigured: boolean; targetConfigured: boolean; allowedSenders: number }; error?: string };
 export async function getTelegramStatus(): Promise<TelegramStatus> {
   const response = await fetch("/api/telegram/status", { headers: { accept: "application/json" } });
   const payload = await response.json().catch(() => ({}));
