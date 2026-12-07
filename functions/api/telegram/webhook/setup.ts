@@ -11,6 +11,12 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   webhookUrl.searchParams.set("bot", botId);
   const base = "https://api.telegram.org/bot" + config.botToken + "/";
   try {
+    if (botId === "admin") {
+      const commands = [{ command: "help", description: "Show admin commands" }, { command: "status", description: "Check bot and webhook status" }, { command: "stats", description: "Show Preview D1 counts" }, { command: "videos", description: "List latest video metadata" }, { command: "sources", description: "Check source health" }, { command: "ping", description: "Check webhook response" }];
+      const commandResponse = await fetch(base + "setMyCommands", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ commands }), signal: AbortSignal.timeout(8000) });
+      const commandResult = await commandResponse.json() as { ok?: boolean; description?: string };
+      if (!commandResponse.ok || !commandResult.ok) return Response.json({ ok: false, error: commandResult.description || "Could not register admin bot commands." }, { status: 502 });
+    }
     const response = await fetch(base + "setWebhook", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ url: webhookUrl.toString(), secret_token: config.webhookSecret, allowed_updates: ["message"], drop_pending_updates: false }),
