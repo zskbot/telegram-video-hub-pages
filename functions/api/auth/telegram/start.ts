@@ -1,5 +1,5 @@
 import { cookie, json, random, ready, sha256, cookieName, type TelegramOidcEnv } from "../../../_lib/telegram-oidc";
-export const onRequestGet = async ({request,env}:{request:Request;env:TelegramOidcEnv}) => {
+export const onRequestGet = async ({env}:{env:TelegramOidcEnv}) => {
  if(!ready(env)) return json({error:"Telegram Login is not configured on this Preview."},503);
  const state=random(),nonce=random(),verifier=random(48);
  const tx=btoa(JSON.stringify({state,nonce,verifier,createdAt:Date.now()})).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -12,5 +12,5 @@ export const onRequestGet = async ({request,env}:{request:Request;env:TelegramOi
  url.searchParams.set("nonce",nonce);
  url.searchParams.set("code_challenge",await sha256(verifier));
  url.searchParams.set("code_challenge_method","S256");
- return Response.redirect(url.toString(),302);
+ return new Response(null,{status:302,headers:{Location:url.toString(),"Set-Cookie":cookie(cookieName,tx,600),"Cache-Control":"no-store"}});
 };
