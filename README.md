@@ -21,10 +21,10 @@ Build command: `npm run build`
 Build output directory: `dist`  
 Functions are discovered from `functions/` at the repository root.
 
-Set the secret `TELEGRAM_BOT_TOKEN` in Cloudflare Pages → Settings → Variables and Secrets for the Preview environment only. Never commit tokens or expose them to client-side code.
+Set these variables in Cloudflare Pages → Settings → Variables and Secrets → Preview only: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_ALLOWED_USER_IDS`, and `TELEGRAM_TARGET_CHAT_ID`. Never commit tokens or expose them to client-side code. The dashboard's Auto publisher page can register the webhook after these values are set.
 
 ## Telegram integration boundary
-The status endpoint calls only Telegram's `getMe` and `getWebhookInfo`. It does not enumerate arbitrary user chats, scrape private channels, or download media. Bot API access is limited to updates and chats the bot is authorized to access. A separate MTProto user session is intentionally out of scope.
+The status endpoint calls Telegram's `getMe` and `getWebhookInfo`. The webhook accepts private-chat video messages only, checks the sender against `TELEGRAM_ALLOWED_USER_IDS`, then uses `copyMessage` to publish to `TELEGRAM_TARGET_CHAT_ID`. The bot must be an administrator of the destination channel with permission to post. The app does not download or store the video. A separate MTProto user session is intentionally out of scope.
 
 ## Rights and playback
 - Sample library rows are demo metadata only.
@@ -36,6 +36,6 @@ The status endpoint calls only Telegram's `getMe` and `getWebhookInfo`. It does 
 ## Environment variables
 | Name | Scope | Purpose |
 |---|---|---|
-| `TELEGRAM_BOT_TOKEN` | Pages Function secret | Server-side Telegram Bot API authentication |
+| `TELEGRAM_BOT_TOKEN` | Pages Function secret | Server-side Telegram Bot API authentication |\n| `TELEGRAM_WEBHOOK_SECRET` | Pages Function secret | Validates Telegram webhook requests |\n| `TELEGRAM_ALLOWED_USER_IDS` | Preview variable | Comma-separated numeric Telegram user IDs allowed to publish |\n| `TELEGRAM_TARGET_CHAT_ID` | Preview variable | Public @channelusername or private channel ID (-100…) |
 
 No production deploy, DNS change, custom domain, database, or paid service is required for this scaffold.
