@@ -44,8 +44,9 @@ export default function EnvSetup({ botId = "primary" }: { botId?: BotId }) {
       const result = await response.json() as { ok?: boolean; error?: string };
       if (!response.ok || !result.ok) throw new Error(result.error || "Lưu cấu hình thất bại.");
       setState({ configured: true, updatedAt: new Date().toISOString() });
-      setNotice("Cấu hình " + (isDemo ? "DEMO" : "PRIMARY") + " đã được mã hóa và lưu vào D1 Preview riêng.");
+      setNotice("Cấu hình " + (isDemo ? "DEMO" : "PRIMARY") + " đã được mã hóa và lưu vào D1 Preview riêng. Đang tự động đăng ký webhook...");
       setToken(""); setSecret(""); setAdminKey(""); setShowToken(false); setShowAdmin(false);
+      await setupWebhook();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không thể lưu cấu hình Preview.");
     } finally { setSaving(false); }
@@ -66,7 +67,7 @@ export default function EnvSetup({ botId = "primary" }: { botId?: BotId }) {
       const response = await fetch("/api/telegram/webhook/setup?bot=" + botId, { method: "POST", headers: { accept: "application/json" } });
       const result = await response.json() as { ok?: boolean; error?: string; webhookUrl?: string };
       if (!response.ok || !result.ok) throw new Error(result.error || "Không thể thiết lập webhook.");
-      setNotice("Webhook đã được cấu hình cho " + (isDemo ? "bot DEMO" : "bot PRIMARY") + ". URL: " + result.webhookUrl);
+      setNotice("Webhook configured. Open your bot in Telegram and send /start, then /id.\n" + result.webhookUrl);
     } catch (e) { setError(e instanceof Error ? e.message : "Không thể thiết lập webhook."); }
     finally { setSettingUp(false); }
   }
