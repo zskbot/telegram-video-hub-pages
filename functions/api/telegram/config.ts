@@ -19,8 +19,14 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   const botId = telegramBotId(new URL(request.url).searchParams.get("bot"));
   let body: unknown;
   try { body = await request.json(); } catch { return Response.json({ ok: false, error: "Invalid JSON payload." }, { status: 400 }); }
-  const config = body && typeof body === "object" ? (body as { config?: unknown }).config : undefined;
-  if (!validTelegramConfig(config, botId === "demo")) return Response.json({ ok: false, error: "Configuration is invalid. Check the bot token, webhook secret, sender IDs and destination." }, { status: 400 });
+  const suppliedConfig = body && typeof body === "object" ? (body as { config?: Partial<{ botToken: string; webhookSecret: string; allowedUserIds: string; targetChatId: string }> }).config : undefined;
+  const config = {
+    botToken: suppliedConfig?.botToken?.trim() || (botId === "primary" ? env.TELEGRAM_BOT_TOKEN || "" : ""),
+    webhookSecret: suppliedConfig?.webhookSecret?.trim() || (botId === "primary" ? env.TELEGRAM_WEBHOOK_SECRET || "" : ""),
+    allowedUserIds: suppliedConfig?.allowedUserIds?.trim() || "",
+    targetChatId: suppliedConfig?.targetChatId?.trim() || ""
+  };
+  if (!validTelegramConfig(config, true)) return Response.json({ ok: false, error: botId === "primary" ? "Primary Preview bot token or webhook secret is missing. Enter them explicitly, or verify the existing Preview secrets." : "Demo bot token and webhook secret are required. Sender IDs and destination may be added after /id." }, { status: 400 });
   try {
     const encrypted = await encryptConfig({
       botToken: config.botToken.trim(), webhookSecret: config.webhookSecret.trim(),
