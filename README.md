@@ -51,3 +51,7 @@ No production deploy, DNS change, custom domain, database, or paid service is re
 Preview routes:
 - `GET /api/videos?limit=50`
 - `POST /api/connectchats/import` with `Authorization: Bearer <Preview TELEGRAM_CONFIG_ADMIN_KEY>` and JSON body `{ "items": [...] }`.
+
+## Preview multi-bot testing
+
+The Preview dashboard keeps `primary` and `demo` Telegram bot credentials in separate encrypted D1 records. Configure them independently under Settings. The demo webhook is routed with `?bot=demo`, stores video metadata in quarantine, and never publishes or copies media to a destination channel. Do not use Production credentials for demo testing.
