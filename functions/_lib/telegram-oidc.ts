@@ -2,7 +2,7 @@ export interface TelegramOidcEnv {
   TELEGRAM_OIDC_CLIENT_ID?: string;
   TELEGRAM_OIDC_CLIENT_SECRET?: string;
   TELEGRAM_OIDC_REDIRECT_URI?: string;
-  TELEGRAM_LOGIN_DB?: { prepare(sql:string): { bind(...values:unknown[]): { run():Promise<unknown>; first<T>():Promise<T|null> } } };
+  TELEGRAM_CONFIG_DB?: { prepare(sql:string): { bind(...values:unknown[]): { run():Promise<unknown>; first<T>():Promise<T|null> } } };
 }
 export const cookieName = "tg_login_tx";
 export const sessionCookie = "tg_login_session";
@@ -15,8 +15,8 @@ export const cookie = (name:string,value:string,maxAge:number) => `${name}=${val
 export const clearCookie = (name:string) => `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 export const getCookie = (request:Request,name:string) => request.headers.get("Cookie")?.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="))?.slice(name.length+1);
 export const json = (body:unknown,status=200,headers:HeadersInit={}) => Response.json(body,{status,headers:{"Cache-Control":"no-store",...headers}});
-export function ready(env:TelegramOidcEnv): env is Required<Pick<TelegramOidcEnv,"TELEGRAM_OIDC_CLIENT_ID"|"TELEGRAM_OIDC_CLIENT_SECRET"|"TELEGRAM_OIDC_REDIRECT_URI"|"TELEGRAM_LOGIN_DB">> {
- return Boolean(env.TELEGRAM_OIDC_CLIENT_ID&&env.TELEGRAM_OIDC_CLIENT_SECRET&&env.TELEGRAM_OIDC_REDIRECT_URI&&env.TELEGRAM_LOGIN_DB);
+export function ready(env:TelegramOidcEnv): env is Required<Pick<TelegramOidcEnv,"TELEGRAM_OIDC_CLIENT_ID"|"TELEGRAM_OIDC_CLIENT_SECRET"|"TELEGRAM_OIDC_REDIRECT_URI"|"TELEGRAM_CONFIG_DB">> {
+ return Boolean(env.TELEGRAM_OIDC_CLIENT_ID&&env.TELEGRAM_OIDC_CLIENT_SECRET&&env.TELEGRAM_OIDC_REDIRECT_URI&&env.TELEGRAM_CONFIG_DB);
 }
 export async function verifyIdToken(token:string,clientId:string,nonce:string) {
  const parts=token.split("."); if(parts.length!==3) throw new Error("Malformed ID token");
