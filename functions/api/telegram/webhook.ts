@@ -19,7 +19,7 @@ async function api(token: string, method: string, body: unknown) {
   return result.result;
 }
 function allowedIds(value = "") {
-  return new Set(value.split(",").map(v => v.trim()).filter(v => /^\\d+$/.test(v)));
+  return new Set(value.split(",").map(v => v.trim()).filter(v => /^\d+$/.test(v)));
 }
 function isVideo(message: TelegramMessage) {
   return Boolean(message.video || (message.document && message.document.mime_type?.toLowerCase().startsWith("video/")));
