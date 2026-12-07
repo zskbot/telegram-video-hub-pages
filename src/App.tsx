@@ -125,6 +125,8 @@ function SettingsPage({language,onLanguageChange}:{language:Language;onLanguageC
       <div className="safety-note"><Check size={16}/><span>{t("Language preference is stored locally in this browser. It does not change Telegram bot settings or server secrets.")}</span></div>
     </section>
     <TelegramLoginCard />
+    <EnvSetup botId="primary" />
+    <EnvSetup botId="demo" />
     <section className="panel info-card"><span className="panel-kicker">{t("LANGUAGE SUPPORT")}</span><h2>{t("Available languages")}</h2><p className="muted-copy">{t("Vietnamese is the default language. English, Chinese, Japanese, Korean, Thai, French and Spanish are also available.")}</p><div className="source-facts"><div><span>{t("Current language")}</span><b>{choices.find(([code])=>code===language)?.[2]}</b></div><div><span>{t("Preference")}</span><b>{t("Saved automatically")}</b></div></div></section>
   </div>;
 }
