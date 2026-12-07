@@ -1,4 +1,4 @@
-import { encryptConfig, validTelegramConfig, constantTimeEqual, telegramBotId, type ConfigEnv } from "../../_lib/telegram-config";
+import { decryptConfig, encryptConfig, validTelegramConfig, constantTimeEqual, telegramBotId, type ConfigEnv, type TelegramConfig } from "../../_lib/telegram-config";
 interface Env extends ConfigEnv {}
 export const onRequestGet = async ({ request, env }: { request: Request; env: Env }) => {
   const botId = telegramBotId(new URL(request.url).searchParams.get("bot"));
@@ -20,11 +20,18 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   let body: unknown;
   try { body = await request.json(); } catch { return Response.json({ ok: false, error: "Invalid JSON payload." }, { status: 400 }); }
   const suppliedConfig = body && typeof body === "object" ? (body as { config?: Partial<{ botToken: string; webhookSecret: string; allowedUserIds: string; targetChatId: string }> }).config : undefined;
+  let storedConfig: TelegramConfig | null = null;
+  try {
+    const row = await env.TELEGRAM_CONFIG_DB.prepare("SELECT ciphertext, iv FROM telegram_config WHERE id = ?").bind(botId).first<{ ciphertext: string; iv: string }>();
+    if (row) storedConfig = await decryptConfig(row.ciphertext, row.iv, env.TELEGRAM_CONFIG_ENCRYPTION_KEY);
+  } catch {
+    return Response.json({ ok: false, error: "Existing Preview bot configuration could not be decrypted; no settings were changed." }, { status: 503 });
+  }
   const config = {
-    botToken: suppliedConfig?.botToken?.trim() || (botId === "primary" ? env.TELEGRAM_BOT_TOKEN || "" : ""),
-    webhookSecret: suppliedConfig?.webhookSecret?.trim() || (botId === "primary" ? env.TELEGRAM_WEBHOOK_SECRET || "" : ""),
-    allowedUserIds: suppliedConfig?.allowedUserIds?.trim() || "",
-    targetChatId: suppliedConfig?.targetChatId?.trim() || ""
+    botToken: suppliedConfig?.botToken?.trim() || storedConfig?.botToken || (botId === "primary" ? env.TELEGRAM_BOT_TOKEN || "" : ""),
+    webhookSecret: suppliedConfig?.webhookSecret?.trim() || storedConfig?.webhookSecret || (botId === "primary" ? env.TELEGRAM_WEBHOOK_SECRET || "" : ""),
+    allowedUserIds: suppliedConfig?.allowedUserIds?.trim() || storedConfig?.allowedUserIds || "",
+    targetChatId: suppliedConfig?.targetChatId?.trim() || storedConfig?.targetChatId || ""
   };
   if (!validTelegramConfig(config, true)) return Response.json({ ok: false, error: botId === "primary" ? "Primary Preview bot token or webhook secret is missing. Enter them explicitly, or verify the existing Preview secrets." : "Demo bot token and webhook secret are required. Sender IDs and destination may be added after /id." }, { status: 400 });
   try {
