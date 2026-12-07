@@ -79,8 +79,7 @@ export function validTelegramConfig(value: unknown, allowEmptyTarget = false): v
   const c = value as Record<string, unknown>;
   return typeof c.botToken === "string" && c.botToken.trim().length >= 20 &&
     typeof c.webhookSecret === "string" && c.webhookSecret.trim().length >= 32 &&
-    typeof c.allowedUserIds === "string" && c.allowedUserIds.trim().length > 0 &&
-    c.allowedUserIds.split(",").every(v => /^\s*\d+\s*$/.test(v)) &&
+    typeof c.allowedUserIds === "string" && (!c.allowedUserIds.trim() || c.allowedUserIds.split(",").every(v => /^\s*\d+\s*$/.test(v))) &&
     typeof c.targetChatId === "string" && (allowEmptyTarget || c.targetChatId.trim().length > 0);
 }
 export function constantTimeEqual(a: string, b: string): boolean {
