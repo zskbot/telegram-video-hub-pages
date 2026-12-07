@@ -1,32 +1,26 @@
-import { readTelegramConfig, type ConfigEnv } from "../../_lib/telegram-config";
+import { readTelegramConfig, telegramBotId, type ConfigEnv } from "../../_lib/telegram-config";
 interface Env extends ConfigEnv {}
 type TelegramMessage = {
-  message_id: number;
-  text?: string;
-  caption?: string;
-  video?: unknown;
-  document?: { mime_type?: string };
-  chat: { id: number; type: string };
-  from?: { id: number };
+  message_id: number; text?: string; caption?: string; date?: number;
+  video?: { duration?: number; mime_type?: string; file_id?: string; file_unique_id?: string };
+  document?: { duration?: number; mime_type?: string; file_id?: string; file_unique_id?: string; file_name?: string };
+  chat: { id: number; type: string }; from?: { id: number };
 };
 async function api(token: string, method: string, body: unknown) {
   const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15000)
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000)
   });
   const result = await response.json() as { ok?: boolean; description?: string; result?: unknown };
   if (!response.ok || !result.ok) throw new Error(result.description || "Telegram API request failed");
   return result.result;
 }
-function allowedIds(value = "") {
-  return new Set(value.split(",").map(v => v.trim()).filter(v => /^\d+$/.test(v)));
-}
-function isVideo(message: TelegramMessage) {
-  return Boolean(message.video || (message.document && message.document.mime_type?.toLowerCase().startsWith("video/")));
-}
+function allowedIds(value = "") { return new Set(value.split(",").map(v => v.trim()).filter(v => /^\d+$/.test(v))); }
+function isVideo(message: TelegramMessage) { return Boolean(message.video || (message.document && message.document.mime_type?.toLowerCase().startsWith("video/"))); }
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }) => {
+  const botId = telegramBotId(new URL(request.url).searchParams.get("bot"));
   let config;
-  try { config = await readTelegramConfig(env); } catch { return Response.json({ ok: false, error: "Stored configuration unavailable." }, { status: 503 }); }
+  try { config = await readTelegramConfig(env, botId); }
+  catch { return Response.json({ ok: false, error: "Stored configuration unavailable." }, { status: 503 }); }
   if (!config?.botToken || !config.webhookSecret) return Response.json({ ok: false, error: "Telegram webhook is not configured." }, { status: 503 });
   if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== config.webhookSecret) return Response.json({ ok: false }, { status: 401 });
   let update: { message?: TelegramMessage };
@@ -34,38 +28,59 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   catch { return Response.json({ ok: false, error: "Invalid update payload." }, { status: 400 }); }
   const message = update.message;
   if (!message || message.chat?.type !== "private" || !message.from?.id) return Response.json({ ok: true });
-  const token = config.botToken;
   const senderId = String(message.from.id);
-  const reply = (text: string) => api(token, "sendMessage", { chat_id: message.chat.id, text });
-  const command = message.text?.trim() || "";
-  const isStartCommand = /^\/start(?:@\w+)?(?:\s|$)/i.test(command);
-  const isIdCommand = /^\/id(?:@\w+)?(?:\s|$)/i.test(command);
-  if (isIdCommand || isStartCommand) {
-    await reply(`Bot is online. Your Telegram user ID: ${senderId}. Send a video here after the administrator authorizes this ID.`);
-    return Response.json({ ok: true });
+  const reply = (text: string) => api(config!.botToken, "sendMessage", { chat_id: message.chat.id, text });
+  const label = botId === "demo" ? "[DEMO] " : "";
+  if (message.text?.trim() === "/id" || message.text?.trim() === "/start") {
+    await reply(`${label}Bot is online. Your Telegram user ID: ${senderId}. ${botId === "demo" ? "This test bot only records video metadata; publishing is disabled." : "Send a video after the administrator authorizes this ID."}`);
+    return Response.json({ ok: true, botId });
   }
   if (!isVideo(message)) {
-    await reply("Send me a video file (or a video as a document) and I will publish it to the configured channel.");
-    return Response.json({ ok: true });
+    await reply(botId === "demo" ? "[DEMO] Send a video to test metadata ingestion. Nothing will be published." : "Send me a video file (or a video as a document) and I will publish it to the configured channel.");
+    return Response.json({ ok: true, botId });
   }
   if (!allowedIds(config.allowedUserIds).has(senderId)) {
-    await reply("This account is not authorized to publish. Ask the channel owner to add your numeric Telegram user ID.");
+    await reply(label + "This account is not authorized. Ask the administrator to add your numeric Telegram user ID.");
     return Response.json({ ok: true });
+  }
+  if (!env.TELEGRAM_CONFIG_DB) {
+    await reply("Preview D1 is unavailable, so this video cannot be ingested safely yet.");
+    return Response.json({ ok: false, error: "Preview D1 is unavailable." }, { status: 503 });
+  }
+  const media = message.video || message.document!;
+  const source = botId === "demo" ? "telegram_bot_demo" : "telegram_bot";
+  const sourceId = botId + ":" + String(message.chat.id) + ":" + String(message.message_id);
+  try {
+    await env.TELEGRAM_CONFIG_DB.prepare(
+      "INSERT INTO video_records (id, source, source_id, title, caption, source_name, media_type, duration_seconds, mime_type, file_id, file_unique_id, chat_id, message_id, message_date, rights_status, metadata_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'video', ?, ?, ?, ?, ?, ?, ?, 'quarantined', ?, CURRENT_TIMESTAMP) ON CONFLICT(source, source_id) DO UPDATE SET title=excluded.title, caption=excluded.caption, duration_seconds=excluded.duration_seconds, mime_type=excluded.mime_type, file_id=excluded.file_id, file_unique_id=excluded.file_unique_id, message_date=excluded.message_date, metadata_json=excluded.metadata_json, updated_at=CURRENT_TIMESTAMP"
+    ).bind(
+      "telegram_bot:" + sourceId, source, sourceId, (message.caption || message.document?.file_name || "Telegram video").slice(0, 180),
+      (message.caption || "").slice(0, 4000), botId === "demo" ? "Telegram Demo Bot" : "Telegram Bot API",
+      media.duration || null, media.mime_type || null, media.file_id || null, media.file_unique_id || null,
+      String(message.chat.id), String(message.message_id), message.date ? new Date(message.date * 1000).toISOString() : null,
+      JSON.stringify({ senderId, chatType: message.chat.type, botId, rightsStatus: "quarantined" })
+    ).run();
+    await env.TELEGRAM_CONFIG_DB.prepare(
+      "INSERT INTO source_sync_state (source, last_synced_at, last_status, last_error, updated_at) VALUES (?, CURRENT_TIMESTAMP, 'success', NULL, CURRENT_TIMESTAMP) ON CONFLICT(source) DO UPDATE SET last_synced_at=CURRENT_TIMESTAMP, last_status='success', last_error=NULL, updated_at=CURRENT_TIMESTAMP"
+    ).bind(source).run();
+  } catch {
+    await reply(label + "Video metadata could not be saved to Preview D1. Please retry.");
+    return Response.json({ ok: false, error: "D1 ingestion failed." }, { status: 503 });
+  }
+  if (botId === "demo") {
+    await reply("[DEMO] Test successful: video metadata saved to Preview D1 in quarantine. Publishing and media copying are disabled.");
+    return Response.json({ ok: true, botId, ingested: true, published: false });
   }
   if (!config.targetChatId) {
     await reply("The destination channel is not configured yet. Ask the administrator to configure it in the Preview dashboard.");
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, botId, ingested: true, published: false });
   }
   try {
-    const published = await api(token, "copyMessage", {
-      chat_id: config.targetChatId,
-      from_chat_id: message.chat.id,
-      message_id: message.message_id
-    }) as { message_id?: number };
+    const published = await api(config.botToken, "copyMessage", { chat_id: config.targetChatId, from_chat_id: message.chat.id, message_id: message.message_id }) as { message_id?: number };
     await reply(`Published successfully to the channel. Message ID: ${published.message_id ?? "ok"}`);
-    return Response.json({ ok: true, published: true, message_id: published.message_id });
+    return Response.json({ ok: true, botId, published: true, message_id: published.message_id });
   } catch {
-    await reply("I could not publish this video. Check that I am an administrator of the destination channel with permission to post messages, then try again.");
+    await reply("I could not publish this video. Check bot channel permissions, then try again.");
     return Response.json({ ok: false, error: "Telegram publish failed." }, { status: 502 });
   }
 };
