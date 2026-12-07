@@ -1,15 +1,16 @@
-interface Env { TELEGRAM_BOT_TOKEN?: string; TELEGRAM_WEBHOOK_SECRET?: string }
+import { readTelegramConfig, type ConfigEnv } from "../../../_lib/telegram-config";
+interface Env extends ConfigEnv {}
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }) => {
-  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_WEBHOOK_SECRET) {
-    return Response.json({ ok: false, error: "Set TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET in the Preview environment first." }, { status: 503 });
-  }
+  let config;
+  try { config = await readTelegramConfig(env); } catch { return Response.json({ ok: false, error: "Stored configuration unavailable." }, { status: 503 }); }
+  if (!config?.botToken || !config.webhookSecret) return Response.json({ ok: false, error: "Save Telegram bot settings in Preview first." }, { status: 503 });
   const origin = request.headers.get("Origin");
   if (origin && origin !== new URL(request.url).origin) return Response.json({ ok: false }, { status: 403 });
   const webhookUrl = new URL("/api/telegram/webhook", request.url).toString();
   try {
-    const response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/setWebhook", {
+    const response = await fetch("https://api.telegram.org/bot" + config.botToken + "/setWebhook", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ url: webhookUrl, secret_token: env.TELEGRAM_WEBHOOK_SECRET, allowed_updates: ["message"], drop_pending_updates: false }),
+      body: JSON.stringify({ url: webhookUrl, secret_token: config.webhookSecret, allowed_updates: ["message"], drop_pending_updates: false }),
       signal: AbortSignal.timeout(10000)
     });
     const result = await response.json() as { ok?: boolean; description?: string };

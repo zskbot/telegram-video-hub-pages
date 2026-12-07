@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Activity, Archive, ArrowDownToLine, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp, Clapperboard, Cloud, Command, Film, FolderOpen, Gauge, Grid2X2, HardDrive, Layers3, ListVideo, Menu, MoreHorizontal, Play, Plus, Radio, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Video, X } from "lucide-react";
 import { getTelegramStatus, type TelegramStatus, type VideoRecord } from "./lib/telegram";
+import EnvSetup from "./EnvSetup";
 
 const seed: VideoRecord[] = [
   { id: "demo:101", title: "Product launch — feature walkthrough", source: "Studio Updates", category: "Product", duration: "08:42", status: "demo", addedAt: "2026-12-06" },
@@ -10,6 +11,8 @@ const seed: VideoRecord[] = [
 ];
 const nav = [{ label: "Workspace", items: [{ name: "Overview", icon: Grid2X2 }, { name: "Video library", icon: Film }, { name: "Playlists", icon: ListVideo }, { name: "Categories", icon: Layers3 }] }, { label: "Manage", items: [{ name: "Telegram sources", icon: Radio }, { name: "Auto publisher", icon: Bot }, { name: "Diagnostics", icon: Gauge }, { name: "Settings", icon: Settings }] }];
 const fmt = (n: number) => String(n).padStart(2, "0");
+const vi: Record<string, string> = { Workspace: "Không gian làm việc", Manage: "Quản lý", Overview: "Tổng quan", "Video library": "Thư viện video", Playlists: "Danh sách phát", Categories: "Danh mục", "Telegram sources": "Nguồn Telegram", "Auto publisher": "Tự động đăng", Diagnostics: "Chẩn đoán", Settings: "Cài đặt" };
+const t = (value: string) => vi[value] || value;
 
 export default function App() {
   const [active, setActive] = useState("Overview");
@@ -31,7 +34,7 @@ export default function App() {
     <aside className={"sidebar " + (mobileNav ? "open" : "")}>
       <div className="brand"><div className="brand-mark"><Command size={19}/></div><div><b>TELEGRAM HUB</b><span>VIDEO CONTROL PLANE</span></div><button className="icon-btn mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
       <div className="workspace-switch"><div className="workspace-avatar">TH</div><div><b>My workspace</b><span>Free workspace</span></div><ChevronDown size={15}/></div>
-      {nav.map(group => <div className="nav-group" key={group.label}><div className="nav-label">{group.label}</div>{group.items.map(item => <button key={item.name} className={"nav-item " + (active === item.name ? "selected" : "")} onClick={() => {setActive(item.name);setMobileNav(false);}}><item.icon size={17}/><span>{item.name}</span>{item.name === "Video library" && <small>04</small>}</button>)}</div>)}
+      {nav.map(group => <div className="nav-group" key={group.label}><div className="nav-label">{t(group.label)}</div>{group.items.map(item => <button key={item.name} className={"nav-item " + (active === item.name ? "selected" : "")} onClick={() => {setActive(item.name);setMobileNav(false);}}><item.icon size={17}/><span>{t(item.name)}</span>{item.name === "Video library" && <small>04</small>}</button>)}</div>)}
       <div className="sidebar-bottom"><div className="usage-head"><span>STORAGE USAGE</span><span>—</span></div><div className="usage-track"><i/></div><p>Storage metrics appear when a media backend is configured.</p><button className="profile"><div className="profile-avatar">A</div><span><b>Administrator</b><small>Local preview</small></span><MoreHorizontal size={17}/></button></div>
     </aside>
     {mobileNav && <button className="scrim" aria-label="Close navigation" onClick={() => setMobileNav(false)}/>}
