@@ -37,7 +37,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   const token = config.botToken;
   const senderId = String(message.from.id);
   const reply = (text: string) => api(token, "sendMessage", { chat_id: message.chat.id, text });
-  if (message.text?.trim() === "/id" || message.text?.trim() === "/start") {
+  const command = message.text?.trim() || "";\n  const isStartCommand = /^\/start(?:@\w+)?(?:\s|$)/i.test(command);\n  const isIdCommand = /^\/id(?:@\w+)?(?:\s|$)/i.test(command);\n  if (isIdCommand || isStartCommand) {
     await reply(`Bot is online. Your Telegram user ID: ${senderId}. Send a video here after the administrator authorizes this ID.`);
     return Response.json({ ok: true });
   }
