@@ -60,7 +60,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     await env.TELEGRAM_CONFIG_DB.prepare(
       "INSERT INTO video_records (id, source, source_id, title, caption, source_name, media_type, duration_seconds, mime_type, file_id, file_unique_id, chat_id, message_id, message_date, rights_status, metadata_json, updated_at) VALUES (?, 'telegram_bot', ?, ?, ?, ?, 'video', ?, ?, ?, ?, ?, ?, ?, 'quarantined', ?, CURRENT_TIMESTAMP) ON CONFLICT(source, source_id) DO UPDATE SET title=excluded.title, caption=excluded.caption, duration_seconds=excluded.duration_seconds, mime_type=excluded.mime_type, file_id=excluded.file_id, file_unique_id=excluded.file_unique_id, message_date=excluded.message_date, metadata_json=excluded.metadata_json, updated_at=CURRENT_TIMESTAMP"
     ).bind(
-      "telegram_bot:" + sourceId, sourceId, (message.caption || media.file_name || "Telegram video").slice(0, 180),
+      "telegram_bot:" + sourceId, sourceId, (message.caption || message.document?.file_name || "Telegram video").slice(0, 180),
       (message.caption || "").slice(0, 4000), "Telegram Bot API", media.duration || null, media.mime_type || null,
       media.file_id || null, media.file_unique_id || null, String(message.chat.id), String(message.message_id),
       message.date ? new Date(message.date * 1000).toISOString() : null,
