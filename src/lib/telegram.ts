@@ -2,7 +2,8 @@ export type TelegramStatus = { configured: boolean; bot?: { id: number; username
 export async function getTelegramStatus(): Promise<TelegramStatus> {
   const response = await fetch("/api/telegram/status", { headers: { accept: "application/json" } });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || "Telegram status request failed");
+  if (!payload || typeof payload !== "object") throw new Error("Telegram status endpoint returned an invalid response.");
+  if (!response.ok && !payload.error) payload.error = "Telegram status request failed (HTTP " + response.status + ").";
   return payload as TelegramStatus;
 }
 export type VideoRecord = { id: string; title: string; source: string; category: string; duration: string; status: "licensed" | "demo" | "quarantined"; addedAt: string; playbackUrl?: string };
