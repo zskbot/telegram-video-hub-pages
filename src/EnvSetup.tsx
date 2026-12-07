@@ -27,7 +27,7 @@ export default function EnvSetup() {
       return;
     }
     if (secret.trim().length < 32) { setError("Webhook secret must contain at least 32 characters."); return; }
-    if (!senders.split(",").every(v => /^\\s*\\d+\\s*$/.test(v))) {
+    if (!senders.split(",").every(v => /^\s*\d+\s*$/.test(v))) {
       setError("Allowed sender IDs must be numeric Telegram user IDs separated by commas."); return;
     }
     setSaving(true);
