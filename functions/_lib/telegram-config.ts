@@ -6,7 +6,8 @@ export interface TelegramConfig {
 }
 export interface ConfigEnv {
   TELEGRAM_CONFIG_DB?: {
-    prepare(sql: string): { bind(...values: unknown[]): { first<T>(): Promise<T | null>; run(): Promise<unknown> } };
+    prepare(sql: string): { bind(...values: unknown[]): { first<T>(): Promise<T | null>; run(): Promise<unknown>; all<T>(): Promise<{ results: T[] }> } };
+    batch(statements: Array<{ bind(...values: unknown[]): unknown }>): Promise<unknown>;
   };
   TELEGRAM_CONFIG_ENCRYPTION_KEY?: string;
   TELEGRAM_CONFIG_ADMIN_KEY?: string;
