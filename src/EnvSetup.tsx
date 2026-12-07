@@ -31,7 +31,7 @@ export default function EnvSetup({ botId = "primary" }: { botId?: BotId }) {
       return;
     }
     if (secret.trim() && secret.trim().length < 32) { setError("Webhook Secret phải có ít nhất 32 ký tự."); return; }
-    if (!senders.split(",").every(v => /^\s*\d+\s*$/.test(v))) {
+    if (senders.trim() && !senders.split(",").every(v => /^\s*\d+\s*$/.test(v))) {
       setError("ID người gửi phải là số Telegram, phân tách bằng dấu phẩy; có thể để trống trước lần /id đầu tiên."); return;
     }
     setSaving(true);
