@@ -32,7 +32,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   const reply = (text: string) => api(config!.botToken, "sendMessage", { chat_id: message.chat.id, text });
   const label = botId === "demo" ? "[DEMO] " : botId === "admin" ? "[ADMIN] " : "";
   if (message.text?.trim() === "/id" || message.text?.trim() === "/start") {
-    await reply(`${label}Bot is online. Your Telegram user ID: ${senderId}. ${botId === "demo" ? "This test bot only records video metadata; publishing is disabled." : "Send a video after the administrator authorizes this ID."}`);
+    await reply(`${label}Bot is online. Your Telegram user ID: ${senderId}. ${botId === "demo" ? "This test bot only records video metadata; publishing is disabled." : botId === "admin" ? "Add this ID to Allowed User IDs in Preview Settings, then use /help." : "Send a video after the administrator authorizes this ID."}`);
     return Response.json({ ok: true, botId });
   }
   if (botId === "admin" && message.text?.trim().startsWith("/")) {
