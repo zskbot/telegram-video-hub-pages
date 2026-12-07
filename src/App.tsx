@@ -124,7 +124,16 @@ function SettingsPage({language,onLanguageChange}:{language:Language;onLanguageC
       </div>
       <div className="safety-note"><Check size={16}/><span>{t("Language preference is stored locally in this browser. It does not change Telegram bot settings or server secrets.")}</span></div>
     </section>
+    <TelegramLoginCard />
     <section className="panel info-card"><span className="panel-kicker">{t("LANGUAGE SUPPORT")}</span><h2>{t("Available languages")}</h2><p className="muted-copy">{t("Vietnamese is the default language. English, Chinese, Japanese, Korean, Thai, French and Spanish are also available.")}</p><div className="source-facts"><div><span>{t("Current language")}</span><b>{choices.find(([code])=>code===language)?.[2]}</b></div><div><span>{t("Preference")}</span><b>{t("Saved automatically")}</b></div></div></section>
   </div>;
+}
+
+function TelegramLoginCard(){
+ const [user,setUser]=useState<any>(null); const [loading,setLoading]=useState(true); const [error,setError]=useState("");
+ async function refresh(){setLoading(true);try{const r=await fetch("/api/auth/telegram/me",{cache:"no-store"});const d=await r.json();setUser(d.authenticated?d.user:null);}catch{setError("Không thể kiểm tra phiên Telegram.");}finally{setLoading(false);}}
+ useEffect(()=>{void refresh();},[]);
+ async function logout(){await fetch("/api/auth/telegram/logout",{method:"POST"});setUser(null);}
+ return <section className="panel source-card"><div className="panel-head"><div><span className="panel-kicker">IDENTITY PROVIDER</span><h2>Telegram Login</h2></div><span className="status-pill" data-state={user?"ok":"idle"}>{user?"CONNECTED":"NOT CONNECTED"}</span></div><div className="source-hero"><div className="integration-icon"><Bot size={26}/></div><div><h3>Đăng nhập bằng Telegram</h3><p>Đăng nhập an toàn bằng Telegram. Số điện thoại chỉ được chia sẻ nếu bạn đồng ý trong màn hình xác nhận của Telegram.</p></div></div>{loading?<p>Đang kiểm tra phiên...</p>:user?<><div className="source-facts"><div><span>Telegram ID</span><b>{user.id}</b></div><div><span>Tài khoản</span><b>{user.username?"@"+user.username:user.name||"Telegram user"}</b></div><div><span>Số điện thoại</span><b>{user.phoneNumberVerified?user.phoneNumber:"Chưa chia sẻ"}</b></div></div><button className="btn btn-secondary" onClick={logout}>Ngắt kết nối</button></>:<><a className="btn btn-primary" href="/api/auth/telegram/start">Continue with Telegram <ArrowUpRight size={15}/></a><small>Yêu cầu quyền hồ sơ và số điện thoại; Telegram sẽ hỏi quyền đồng ý. Không nhập OTP vào ứng dụng này.</small></>}{error&&<p role="alert">{error}</p>}</section>;
 }
 function Placeholder({name}: {name:string}){return <section className="panel placeholder-panel"><div className="integration-icon"><Sparkles size={24}/></div><span className="panel-kicker">WORKSPACE MODULE</span><h2>{name}</h2><p>This module is scaffolded for the next implementation pass. Workspace data stays local until a secure backend is configured.</p></section>}
