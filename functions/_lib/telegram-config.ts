@@ -59,7 +59,7 @@ export function safeConfigStatus(config: TelegramConfig | null) {
     configured: Boolean(config?.botToken),
     webhookSecretConfigured: Boolean(config?.webhookSecret),
     targetConfigured: Boolean(config?.targetChatId),
-    allowedSenders: (config?.allowedUserIds || "").split(",").map(v => v.trim()).filter(v => /^\\d+$/.test(v)).length
+    allowedSenders: (config?.allowedUserIds || "").split(",").map(v => v.trim()).filter(v => /^\d+$/.test(v)).length
   };
 }
 export function validTelegramConfig(value: unknown): value is TelegramConfig {
@@ -68,7 +68,7 @@ export function validTelegramConfig(value: unknown): value is TelegramConfig {
   return typeof c.botToken === "string" && c.botToken.trim().length >= 20 &&
     typeof c.webhookSecret === "string" && c.webhookSecret.trim().length >= 32 &&
     typeof c.allowedUserIds === "string" && c.allowedUserIds.trim().length > 0 &&
-    c.allowedUserIds.split(",").every(v => /^\\s*\\d+\\s*$/.test(v)) &&
+    c.allowedUserIds.split(",").every(v => /^\s*\d+\s*$/.test(v)) &&
     typeof c.targetChatId === "string" && c.targetChatId.trim().length > 0;
 }
 export function constantTimeEqual(a: string, b: string): boolean {
