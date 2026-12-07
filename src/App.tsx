@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { t, setActiveLanguage, type Language } from "./i18n";
 import { Activity, Archive, ArrowDownToLine, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp, Clapperboard, Cloud, Command, Film, FolderOpen, Gauge, Grid2X2, HardDrive, Layers3, ListVideo, Menu, MoreHorizontal, Play, Plus, Radio, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Video, X } from "lucide-react";
 import { getTelegramStatus, type TelegramStatus, type VideoRecord } from "./lib/telegram";
 import EnvSetup from "./EnvSetup";
@@ -11,11 +12,12 @@ const seed: VideoRecord[] = [
 ];
 const nav = [{ label: "Workspace", items: [{ name: "Overview", icon: Grid2X2 }, { name: "Video library", icon: Film }, { name: "Playlists", icon: ListVideo }, { name: "Categories", icon: Layers3 }] }, { label: "Manage", items: [{ name: "Telegram sources", icon: Radio }, { name: "Auto publisher", icon: Bot }, { name: "Diagnostics", icon: Gauge }, { name: "Settings", icon: Settings }] }];
 const fmt = (n: number) => String(n).padStart(2, "0");
-const vi: Record<string, string> = { Workspace: "Không gian làm việc", Manage: "Quản lý", Overview: "Tổng quan", "Video library": "Thư viện video", Playlists: "Danh sách phát", Categories: "Danh mục", "Telegram sources": "Nguồn Telegram", "Auto publisher": "Tự động đăng", Diagnostics: "Chẩn đoán", Settings: "Cài đặt" };
-const t = (value: string) => vi[value] || value;
 
 export default function App() {
   const [active, setActive] = useState("Overview");
+  const [language, setLanguage] = useState<Language>(() => (localStorage.getItem("tvh-language") as Language) || "vi");
+  useEffect(() => { localStorage.setItem("tvh-language", language); setActiveLanguage(language); }, [language]);
+  setActiveLanguage(language);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All videos");
   const [mobileNav, setMobileNav] = useState(false);
@@ -43,7 +45,7 @@ export default function App() {
       <div className="content">
         <div className="page-heading"><div><div className="eyebrow"><span className="live-dot"/> CONTROL ROOM <span>/</span> DEC 07, 2026</div><h1>{title}<span className="heading-period">.</span></h1><p>Monitor your authorized Telegram video workspace.</p></div><div className="heading-actions"><button className="btn btn-secondary" onClick={checkTelegram} disabled={checking}><Activity size={15}/>{checking ? "Checking..." : "Test connection"}</button><button className="btn btn-primary" onClick={() => {setActive("Telegram sources");setNotice("Connect an authorized Telegram bot using a server-side token.");}}><Plus size={16}/> Add source</button></div></div>
         {notice && <div className="notice"><span>{notice}</span><button className="icon-btn" onClick={() => setNotice("")}><X size={15}/></button></div>}
-        {active === "Overview" ? <Overview videos={seed} telegram={telegram} onCheck={checkTelegram} checking={checking} onNavigate={setActive}/> : active === "Video library" ? <Library videos={videos} filter={filter} setFilter={setFilter}/> : active === "Telegram sources" ? <Sources telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Auto publisher" ? <Publisher telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Diagnostics" ? <Diagnostics telegram={telegram} onCheck={checkTelegram} checking={checking}/> : <Placeholder name={active}/>}
+        {active === "Overview" ? <Overview videos={seed} telegram={telegram} onCheck={checkTelegram} checking={checking} onNavigate={setActive}/> : active === "Video library" ? <Library videos={videos} filter={filter} setFilter={setFilter}/> : active === "Telegram sources" ? <Sources telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Auto publisher" ? <Publisher telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Diagnostics" ? <Diagnostics telegram={telegram} onCheck={checkTelegram} checking={checking}/> : <SettingsPage language={language} onLanguageChange={setLanguage}/>}
         <footer><span>TELEGRAM VIDEO HUB <b>0.1.0</b></span><span>AUTHORIZED MEDIA ONLY <span className="footer-sep">·</span> PREVIEW BUILD</span></footer>
       </div>
     </main>
@@ -110,4 +112,18 @@ function Publisher({telegram,onCheck,checking}:any){
   </div>;
 }
 function Diagnostics({telegram,onCheck,checking}:any){return <div className="diagnostic-grid"><section className="panel"><div className="panel-head"><div><span className="panel-kicker">RUNTIME</span><h2>System checks</h2></div><button className="btn btn-secondary" onClick={onCheck} disabled={checking}>{checking?"Running...":"Run checks"}</button></div>{[["Dashboard runtime","READY"],["Telegram credentials",telegram?.configured?"CONFIGURED":"MISSING"],["Playback adapter","DISABLED"],["HLS / MP4 fixtures","NOT INSTALLED"],["Safari iOS validation","PENDING"]].map(([a,b])=><div className="check-row" key={a}><span>{a}</span><b>{b}</b></div>)}</section><section className="panel"><span className="panel-kicker">PLAYER</span><h2>Playback readiness</h2><div className="player-placeholder"><Play size={27}/><b>Playback is disabled</b><span>No verified licensed stream is configured.</span></div><p className="muted-copy">The adapter accepts HTTPS HLS (.m3u8) and MP4 URLs only after authorization checks. No remote media is loaded in this preview.</p></section></div>}
+function SettingsPage({language,onLanguageChange}:{language:Language;onLanguageChange:(value:Language)=>void}) {
+  const choices:[Language,string,string][] = [["vi","🇻🇳","Tiếng Việt"],["en","🇺🇸","English"],["zh-CN","🇨🇳","简体中文"],["ja","🇯🇵","日本語"],["ko","🇰🇷","한국어"],["th","🇹🇭","ไทย"],["fr","🇫🇷","Français"],["es","🇪🇸","Español"]];
+  return <div className="settings-layout">
+    <section className="panel source-card">
+      <div className="panel-head"><div><span className="panel-kicker">{t("PREFERENCES")}</span><h2>{t("General settings")}</h2></div><span className="status-pill" data-state="ok">{t("SAVED LOCALLY")}</span></div>
+      <div className="source-hero"><div className="integration-icon"><Settings size={26}/></div><div><h3>{t("Interface language")}</h3><p>{t("Choose the language used throughout the dashboard. Your choice is saved on this device.")}</p></div></div>
+      <div className="language-list" role="group" aria-label={t("Interface language")}>
+        {choices.map(([code,flag,name])=><button key={code} className={"language-option "+(language===code?"selected":"")} onClick={()=>onLanguageChange(code)} aria-pressed={language===code}><span className="language-flag">{flag}</span><span className="language-name">{name}</span><span className="language-code">{code}</span>{language===code&&<Check size={16}/>}</button>)}
+      </div>
+      <div className="safety-note"><Check size={16}/><span>{t("Language preference is stored locally in this browser. It does not change Telegram bot settings or server secrets.")}</span></div>
+    </section>
+    <section className="panel info-card"><span className="panel-kicker">{t("LANGUAGE SUPPORT")}</span><h2>{t("Available languages")}</h2><p className="muted-copy">{t("Vietnamese is the default language. English, Chinese, Japanese, Korean, Thai, French and Spanish are also available.")}</p><div className="source-facts"><div><span>{t("Current language")}</span><b>{choices.find(([code])=>code===language)?.[2]}</b></div><div><span>{t("Preference")}</span><b>{t("Saved automatically")}</b></div></div></section>
+  </div>;
+}
 function Placeholder({name}: {name:string}){return <section className="panel placeholder-panel"><div className="integration-icon"><Sparkles size={24}/></div><span className="panel-kicker">WORKSPACE MODULE</span><h2>{name}</h2><p>This module is scaffolded for the next implementation pass. Workspace data stays local until a secure backend is configured.</p></section>}
