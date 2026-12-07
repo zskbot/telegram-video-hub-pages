@@ -4,9 +4,9 @@ export interface TelegramConfig {
   allowedUserIds: string;
   targetChatId: string;
 }
-export type TelegramBotId = "primary" | "demo";
+export type TelegramBotId = "primary" | "demo" | "admin";
 export function telegramBotId(value: string | null | undefined): TelegramBotId {
-  return value === "demo" ? "demo" : "primary";
+  return value === "demo" || value === "admin" ? value : "primary";
 }
 export interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
