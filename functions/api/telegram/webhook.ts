@@ -30,9 +30,38 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   if (!message || message.chat?.type !== "private" || !message.from?.id) return Response.json({ ok: true });
   const senderId = String(message.from.id);
   const reply = (text: string) => api(config!.botToken, "sendMessage", { chat_id: message.chat.id, text });
-  const label = botId === "demo" ? "[DEMO] " : "";
+  const label = botId === "demo" ? "[DEMO] " : botId === "admin" ? "[ADMIN] " : "";
   if (message.text?.trim() === "/id" || message.text?.trim() === "/start") {
     await reply(`${label}Bot is online. Your Telegram user ID: ${senderId}. ${botId === "demo" ? "This test bot only records video metadata; publishing is disabled." : "Send a video after the administrator authorizes this ID."}`);
+    return Response.json({ ok: true, botId });
+  }
+  if (botId === "admin" && message.text?.trim().startsWith("/")) {
+    const command = message.text.trim().split(/\s+/, 1)[0].split("@")[0].toLowerCase();
+    if (!allowedIds(config.allowedUserIds).has(senderId)) {
+      await reply("[ADMIN] Access denied. Send /id to get your Telegram ID, then add it to Allowed User IDs in Preview Settings.");
+      return Response.json({ ok: true, botId, authorized: false });
+    }
+    if (command === "/help") {
+      await reply("[ADMIN] Telegram Hub control\n/help — commands\n/status — webhook status\n/stats — D1 counts\n/videos — latest video metadata\n/sources — source health\n/ping — runtime check");
+    } else if (command === "/ping") {
+      await reply("[ADMIN] Pong. Webhook is receiving updates.");
+    } else if (command === "/status") {
+      const wr = await fetch("https://api.telegram.org/bot" + config.botToken + "/getWebhookInfo", { signal: AbortSignal.timeout(8000) });
+      const wh = await wr.json() as { ok?: boolean; result?: { url?: string; pending_update_count?: number; last_error_message?: string } };
+      await reply("[ADMIN] Runtime: online\nWebhook: " + (wh.ok && wh.result?.url ? "configured" : "not configured") + "\nPending updates: " + (wh.result?.pending_update_count ?? "unknown") + "\nLast error: " + (wh.result?.last_error_message || "none"));
+    } else if (command === "/stats" || command === "/videos") {
+      if (!env.TELEGRAM_CONFIG_DB) { await reply("[ADMIN] Preview D1 unavailable."); return Response.json({ ok: false }, { status: 503 }); }
+      const total = await env.TELEGRAM_CONFIG_DB.prepare("SELECT COUNT(*) AS count FROM video_records").first<{ count: number }>();
+      const rows = await env.TELEGRAM_CONFIG_DB.prepare("SELECT title, source FROM video_records ORDER BY updated_at DESC LIMIT 5").all<{ title: string; source: string }>();
+      const latest = (rows.results || []).map((r, i) => String(i + 1) + ". " + (r.title || "Untitled").slice(0, 70) + " · " + r.source).join("\n");
+      await reply("[ADMIN] Preview D1 videos: " + (total?.count ?? 0) + (command === "/videos" ? "\nLatest:\n" + (latest || "No records yet.") : ""));
+    } else if (command === "/sources") {
+      if (!env.TELEGRAM_CONFIG_DB) { await reply("[ADMIN] Preview D1 unavailable."); return Response.json({ ok: false }, { status: 503 }); }
+      const rows = await env.TELEGRAM_CONFIG_DB.prepare("SELECT source, last_status FROM source_sync_state ORDER BY source").all<{ source: string; last_status: string }>();
+      await reply("[ADMIN] Source health\n" + ((rows.results || []).map(r => r.source + ": " + r.last_status).join("\n") || "No source records."));
+    } else {
+      await reply("[ADMIN] Unknown command. Send /help.");
+    }
     return Response.json({ ok: true, botId });
   }
   if (!isVideo(message)) {
