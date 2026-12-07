@@ -16,7 +16,7 @@ export const onRequestGet = async ({request,env}:{request:Request;env:TelegramOi
   if(!tokens.id_token) throw new Error("Telegram did not return an ID token");
   const c=await verifyIdToken(tokens.id_token,env.TELEGRAM_OIDC_CLIENT_ID,tx.nonce);
   const userId=String(c.sub),session=crypto.randomUUID()+crypto.randomUUID();
-  await env.TELEGRAM_LOGIN_DB.prepare("INSERT INTO telegram_login_sessions (session_id, telegram_user_id, username, display_name, phone_number, phone_verified, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(session,userId,c.preferred_username||null,c.name||null,c.phone_number||null,c.phone_number_verified===true?1:0,Date.now(),Date.now()+604800000).run();
+  await env.TELEGRAM_CONFIG_DB.prepare("INSERT INTO telegram_login_sessions (session_id, telegram_user_id, username, display_name, phone_number, phone_verified, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(session,userId,c.preferred_username||null,c.name||null,c.phone_number||null,c.phone_number_verified===true?1:0,Date.now(),Date.now()+604800000).run();
   headers.append("Set-Cookie",cookie(sessionCookie,session,604800));
   headers.set("Location","/"); return new Response(null,{status:302,headers});
  } catch(e) { return new Response("Telegram login could not be verified: "+(e instanceof Error?e.message:"unknown error"),{status:400,headers}); }
