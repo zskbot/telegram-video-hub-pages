@@ -15,7 +15,7 @@ export default function EnvSetup() {
     `TELEGRAM_WEBHOOK_SECRET=${secret.trim()}`,
     `TELEGRAM_ALLOWED_USER_IDS=${senders.trim()}`,
     `TELEGRAM_TARGET_CHAT_ID=${target.trim()}`
-  ].join("\\n"), [token, secret, senders, target]);
+  ].join("\n"), [token, secret, senders, target]);
 
   function generateSecret() {
     const bytes = new Uint8Array(32);
@@ -33,7 +33,7 @@ export default function EnvSetup() {
       setError("TELEGRAM_WEBHOOK_SECRET must contain at least 32 characters.");
       return;
     }
-    if (!senders.split(",").every(v => /^\\s*\\d+\\s*$/.test(v))) {
+    if (!senders.split(",").every(v => /^\s*\d+\s*$/.test(v))) {
       setError("Allowed sender IDs must be numeric Telegram user IDs separated by commas.");
       return;
     }
