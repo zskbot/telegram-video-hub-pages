@@ -30,7 +30,7 @@ export default function EnvSetup({ botId = "primary" }: { botId?: BotId }) {
       setError(isDemo ? "Hãy điền Bot Token demo, Webhook Secret demo và khóa quản trị Preview." : "Hãy nhập khóa quản trị Preview. Bot chính có thể dùng token và webhook secret đã có trong Preview Secrets.");
       return;
     }
-    if (secret.trim().length < 32) { setError("Webhook Secret phải có ít nhất 32 ký tự."); return; }
+    if (secret.trim() && secret.trim().length < 32) { setError("Webhook Secret phải có ít nhất 32 ký tự."); return; }
     if (!senders.split(",").every(v => /^\s*\d+\s*$/.test(v))) {
       setError("ID người gửi phải là số Telegram, phân tách bằng dấu phẩy; có thể để trống trước lần /id đầu tiên."); return;
     }
