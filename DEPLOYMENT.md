@@ -10,6 +10,6 @@ Cloudflare Pages project: `telegram-video-hub-preview`
 - Custom domains and DNS: not configured
 
 ## Preview environment secret
-Add `TELEGRAM_BOT_TOKEN` only in Cloudflare Pages → Settings → Variables and Secrets → Preview. Do not add it to GitHub, the repository, build arguments, or client-side variables.
+Add these values only in Cloudflare Pages → Settings → Variables and Secrets → Preview: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_ALLOWED_USER_IDS`, and `TELEGRAM_TARGET_CHAT_ID`. Do not add secrets to GitHub, the repository, build arguments, or client-side variables.
 
-The Telegram endpoint is server-side and only checks `getMe` and `getWebhookInfo`. Video records are demo metadata. No source ingestion or media playback is enabled until rights are verified.
+The server-side webhook accepts private-chat video messages from allowlisted numeric Telegram user IDs and copies them to the configured destination channel using Telegram's `copyMessage`. The bot must be a channel administrator with post permission. The dashboard Auto publisher page registers the webhook. No video is stored by this app.
