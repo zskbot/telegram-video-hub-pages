@@ -26,13 +26,13 @@ export default function EnvSetup({ botId = "primary" }: { botId?: BotId }) {
   }
   async function saveConfig() {
     setError(""); setNotice("");
-    if (!token.trim() || !secret.trim() || !senders.trim() || !adminKey.trim() || (!isDemo && !target.trim())) {
-      setError(isDemo ? "Hãy điền Bot Token, Webhook Secret, ID người gửi và khóa quản trị Preview." : "Hãy điền đủ cấu hình bot, kênh đích và khóa quản trị Preview.");
+    if ((isDemo && (!token.trim() || !secret.trim())) || !adminKey.trim()) {
+      setError(isDemo ? "Hãy điền Bot Token demo, Webhook Secret demo và khóa quản trị Preview." : "Hãy nhập khóa quản trị Preview. Bot chính có thể dùng token và webhook secret đã có trong Preview Secrets.");
       return;
     }
     if (secret.trim().length < 32) { setError("Webhook Secret phải có ít nhất 32 ký tự."); return; }
     if (!senders.split(",").every(v => /^\s*\d+\s*$/.test(v))) {
-      setError("ID người gửi phải là số Telegram, phân tách bằng dấu phẩy."); return;
+      setError("ID người gửi phải là số Telegram, phân tách bằng dấu phẩy; có thể để trống trước lần /id đầu tiên."); return;
     }
     setSaving(true);
     try {
@@ -77,10 +77,10 @@ export default function EnvSetup({ botId = "primary" }: { botId?: BotId }) {
       <div className="env-security-note"><ShieldCheck size={18}/><span><b>Mã hóa AES-GCM phía máy chủ.</b> Secret được mã hóa trước khi lưu Cloudflare D1 và không được trả lại trình duyệt. Hai bot dùng hai ID cấu hình độc lập.</span></div>
       {isDemo && <div className="notice"><span><b>DEMO SAFETY:</b> Bot này chỉ ghi metadata vào D1 Preview ở trạng thái quarantine. Không đăng, không sao chép video sang kênh đích.</span></div>}
       <div className="env-fields">
-        <label className="env-field"><span>TELEGRAM BOT TOKEN <i>BÍ MẬT</i></span><div className="env-input-wrap"><input type={showToken ? "text" : "password"} autoComplete="off" spellCheck={false} placeholder="Dán token bot từ @BotFather" value={token} onChange={e=>setToken(e.target.value)}/><button type="button" className="icon-btn" aria-label="Hiện hoặc ẩn token" onClick={()=>setShowToken(v=>!v)}>{showToken?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
-        <label className="env-field"><span>TELEGRAM WEBHOOK SECRET <i>BÍ MẬT</i></span><div className="env-input-wrap"><input type="password" autoComplete="off" spellCheck={false} placeholder="Tạo chuỗi bí mật mạnh" value={secret} onChange={e=>setSecret(e.target.value)}/><button type="button" className="btn btn-secondary env-generate" onClick={generateSecret}><WandSparkles size={14}/> Tạo chuỗi</button></div><small>Tối thiểu 32 ký tự, dùng riêng cho bot này.</small></label>
-        <label className="env-field"><span>TELEGRAM ALLOWED USER IDS <i>PREVIEW</i></span><input autoComplete="off" inputMode="numeric" placeholder="Ví dụ: 123456789" value={senders} onChange={e=>setSenders(e.target.value)}/><small>ID Telegram dạng số được phép gửi video.</small></label>
-        {!isDemo && <label className="env-field"><span>TELEGRAM TARGET CHAT ID <i>PREVIEW</i></span><input autoComplete="off" spellCheck={false} placeholder="@kenh_cua_toi hoặc -1001234567890" value={target} onChange={e=>setTarget(e.target.value)}/><small>Kênh đích; bot chính cần quyền đăng bài.</small></label>}
+        <label className="env-field"><span>TELEGRAM BOT TOKEN <i>BÍ MẬT</i></span><div className="env-input-wrap"><input type={showToken ? "text" : "password"} autoComplete="off" spellCheck={false} placeholder={isDemo ? "Dán token bot demo từ @BotFather" : "Để trống để dùng TELEGRAM_BOT_TOKEN Preview hiện có"} value={token} onChange={e=>setToken(e.target.value)}/><button type="button" className="icon-btn" aria-label="Hiện hoặc ẩn token" onClick={()=>setShowToken(v=>!v)}>{showToken?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
+        <label className="env-field"><span>TELEGRAM WEBHOOK SECRET <i>BÍ MẬT</i></span><div className="env-input-wrap"><input type="password" autoComplete="off" spellCheck={false} placeholder={isDemo ? "Tạo chuỗi bí mật mạnh cho bot demo" : "Để trống để dùng TELEGRAM_WEBHOOK_SECRET Preview hiện có"} value={secret} onChange={e=>setSecret(e.target.value)}/><button type="button" className="btn btn-secondary env-generate" onClick={generateSecret}><WandSparkles size={14}/> Tạo chuỗi</button></div><small>Tối thiểu 32 ký tự, dùng riêng cho bot này.</small></label>
+        <label className="env-field"><span>TELEGRAM ALLOWED USER IDS <i>PREVIEW</i></span><input autoComplete="off" inputMode="numeric" placeholder="Ví dụ: 123456789" value={senders} onChange={e=>setSenders(e.target.value)}/><small>ID Telegram dạng số được phép gửi video. Có thể để trống lần đầu, gửi /id rồi quay lại thêm ID.</small></label>
+        {!isDemo && <label className="env-field"><span>TELEGRAM TARGET CHAT ID <i>PREVIEW</i></span><input autoComplete="off" spellCheck={false} placeholder="@kenh_cua_toi hoặc -1001234567890" value={target} onChange={e=>setTarget(e.target.value)}/><small>Kênh đích; có thể bổ sung sau. Chưa cấu hình kênh thì bot chỉ nhận lệnh và lưu video, không publish.</small></label>}
         <label className="env-field"><span>TELEGRAM CONFIG ADMIN KEY <i>PREVIEW SECRET</i></span><div className="env-input-wrap"><input type={showAdmin ? "text" : "password"} autoComplete="off" spellCheck={false} placeholder="Khóa quản trị Preview" value={adminKey} onChange={e=>setAdminKey(e.target.value)}/><button type="button" className="icon-btn" aria-label="Hiện hoặc ẩn khóa quản trị" onClick={()=>setShowAdmin(v=>!v)}>{showAdmin?<EyeOff size={16}/>:<Eye size={16}/>}</button></div><small>Chỉ dùng cho lần lưu này; không lưu trong trình duyệt.</small></label>
       </div>
       {error && <div className="env-error" role="alert">{error}</div>}
