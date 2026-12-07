@@ -12,7 +12,7 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
   const source = url.searchParams.get("source");
   const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || 50)));
   const cursor = url.searchParams.get("before");
-  if (source && !["telegram_bot", "connectchats"].includes(source)) return Response.json({ ok: false, error: "Invalid source filter." }, { status: 400 });
+  if (source && !["telegram_bot", "telegram_bot_demo", "connectchats"].includes(source)) return Response.json({ ok: false, error: "Invalid source filter." }, { status: 400 });
   try {
     const where = [source ? "source = ?" : "", cursor ? "created_at < ?" : ""].filter(Boolean).join(" AND ");
     const sql = "SELECT id, source, source_id, title, caption, source_name, media_type, duration_seconds, mime_type, chat_id, message_id, message_date, rights_status, created_at FROM video_records " + (where ? "WHERE " + where : "") + " ORDER BY created_at DESC LIMIT ?";
