@@ -8,7 +8,7 @@ const seed: VideoRecord[] = [
   { id: "demo:103", title: "Cloud deployment briefing", source: "Engineering", category: "Engineering", duration: "06:21", status: "demo", addedAt: "2026-12-04" },
   { id: "demo:104", title: "Mobile interface review", source: "Design Notes", category: "Design", duration: "11:36", status: "demo", addedAt: "2026-12-03" },
 ];
-const nav = [{ label: "Workspace", items: [{ name: "Overview", icon: Grid2X2 }, { name: "Video library", icon: Film }, { name: "Playlists", icon: ListVideo }, { name: "Categories", icon: Layers3 }] }, { label: "Manage", items: [{ name: "Telegram sources", icon: Radio }, { name: "Diagnostics", icon: Gauge }, { name: "Settings", icon: Settings }] }];
+const nav = [{ label: "Workspace", items: [{ name: "Overview", icon: Grid2X2 }, { name: "Video library", icon: Film }, { name: "Playlists", icon: ListVideo }, { name: "Categories", icon: Layers3 }] }, { label: "Manage", items: [{ name: "Telegram sources", icon: Radio }, { name: "Auto publisher", icon: Bot }, { name: "Diagnostics", icon: Gauge }, { name: "Settings", icon: Settings }] }];
 const fmt = (n: number) => String(n).padStart(2, "0");
 
 export default function App() {
@@ -40,7 +40,7 @@ export default function App() {
       <div className="content">
         <div className="page-heading"><div><div className="eyebrow"><span className="live-dot"/> CONTROL ROOM <span>/</span> DEC 07, 2026</div><h1>{title}<span className="heading-period">.</span></h1><p>Monitor your authorized Telegram video workspace.</p></div><div className="heading-actions"><button className="btn btn-secondary" onClick={checkTelegram} disabled={checking}><Activity size={15}/>{checking ? "Checking..." : "Test connection"}</button><button className="btn btn-primary" onClick={() => {setActive("Telegram sources");setNotice("Connect an authorized Telegram bot using a server-side token.");}}><Plus size={16}/> Add source</button></div></div>
         {notice && <div className="notice"><span>{notice}</span><button className="icon-btn" onClick={() => setNotice("")}><X size={15}/></button></div>}
-        {active === "Overview" ? <Overview videos={seed} telegram={telegram} onCheck={checkTelegram} checking={checking} onNavigate={setActive}/> : active === "Video library" ? <Library videos={videos} filter={filter} setFilter={setFilter}/> : active === "Telegram sources" ? <Sources telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Diagnostics" ? <Diagnostics telegram={telegram} onCheck={checkTelegram} checking={checking}/> : <Placeholder name={active}/>}
+        {active === "Overview" ? <Overview videos={seed} telegram={telegram} onCheck={checkTelegram} checking={checking} onNavigate={setActive}/> : active === "Video library" ? <Library videos={videos} filter={filter} setFilter={setFilter}/> : active === "Telegram sources" ? <Sources telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Auto publisher" ? <Publisher telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Diagnostics" ? <Diagnostics telegram={telegram} onCheck={checkTelegram} checking={checking}/> : <Placeholder name={active}/>}
         <footer><span>TELEGRAM VIDEO HUB <b>0.1.0</b></span><span>AUTHORIZED MEDIA ONLY <span className="footer-sep">·</span> PREVIEW BUILD</span></footer>
       </div>
     </main>
@@ -58,5 +58,53 @@ function Overview({videos, telegram, onCheck, checking, onNavigate}: {videos: Vi
 function Stat({icon:Icon,label,value,note}:any){return <div className="stat-card"><div className="stat-top"><span>{label}</span><Icon size={17}/></div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div>}
 function Library({videos,filter,setFilter}:any){return <section className="panel library-panel"><div className="panel-head"><div><span className="panel-kicker">MEDIA INDEX</span><h2>Video library</h2></div><button className="btn btn-secondary" onClick={()=>setFilter("All videos")}><SlidersHorizontal size={15}/> Reset filters</button></div><div className="filter-row"><div className="filter-tabs">{["All videos","Product","Education","Engineering","Design"].map(f=><button className={filter===f?"active":""} key={f} onClick={()=>setFilter(f)}>{f}</button>)}</div><span className="muted-label">{videos.length} RECORDS</span></div><div className="table-wrap"><table><thead><tr><th>VIDEO</th><th>SOURCE</th><th>CATEGORY</th><th>DURATION</th><th>RIGHTS STATUS</th></tr></thead><tbody>{videos.map((v:VideoRecord)=><tr key={v.id}><td><div className="table-title"><span className="table-thumb"><Film size={15}/></span><b>{v.title}</b></div></td><td>{v.source}</td><td>{v.category}</td><td>{v.duration}</td><td><span className="status-pill demo-pill">DEMO ONLY</span></td></tr>)}</tbody></table></div>{videos.length===0&&<div className="empty-state">No matching videos. Try another search or category.</div>}<div className="table-foot">Showing {videos.length} sample metadata records <span>Playback disabled until source rights and media URLs are verified.</span></div></section>}
 function Sources({telegram,onCheck,checking}:any){return <div className="settings-layout"><section className="panel source-card"><div className="panel-head"><div><span className="panel-kicker">SOURCE ADAPTER</span><h2>Telegram Bot API</h2></div><span className="status-pill" data-state={telegram?.configured&&!telegram.error?"ok":"idle"}>{telegram?.configured&&!telegram.error?"CONNECTED":"NOT CONFIGURED"}</span></div><div className="source-hero"><div className="integration-icon"><Bot size={28}/></div><div><h3>Official Telegram integration</h3><p>Use a bot you control, added to a channel or group where you have permission to access the content.</p></div></div><div className="config-block"><label>SERVER SECRET</label><div className="secret-field"><span>TELEGRAM_BOT_TOKEN</span><span className="secret-mask">••••••••••••••••</span></div><small>Set this in Cloudflare Pages → Settings → Variables and Secrets. Never paste tokens into the browser or source code.</small></div><div className="source-facts"><div><span>API mode</span><b>Bot API</b></div><div><span>Session access</span><b>Bot-authorized only</b></div><div><span>Ingestion</span><b>Metadata adapter · pending</b></div></div><button className="btn btn-primary" onClick={onCheck} disabled={checking}><Activity size={15}/>{checking?"Testing...":"Test Telegram connection"}</button></section><section className="panel info-card"><span className="panel-kicker">IMPORTANT</span><h2>Access boundaries</h2><ul><li>Bot API does not enumerate arbitrary personal-account chats.</li><li>Add the bot to the specific channel or group and grant only the required permissions.</li><li>MTProto user sessions are not part of this deployment.</li><li>Unlicensed or unverified sources remain quarantined.</li></ul></section></div>}
+function Publisher({telegram,onCheck,checking}:any){
+  const [settingUp,setSettingUp]=useState(false);
+  const [message,setMessage]=useState("");
+  async function setupWebhook(){
+    setSettingUp(true);setMessage("");
+    try{
+      const response=await fetch("/api/telegram/webhook/setup",{method:"POST",headers:{accept:"application/json"}});
+      const result=await response.json();
+      if(!response.ok||!result.ok) throw new Error(result.error||"Webhook setup failed");
+      setMessage("Webhook configured. Open your bot in Telegram and send /start, then /id.");
+      await onCheck();
+    }catch(error){setMessage(error instanceof Error?error.message:"Unable to configure webhook.");}
+    finally{setSettingUp(false);}
+  }
+  return <div className="settings-layout">
+    <section className="panel source-card">
+      <div className="panel-head"><div><span className="panel-kicker">AUTOMATION</span><h2>Send video → publish to channel</h2></div><span className="status-pill" data-state={telegram?.configured&&telegram?.publisher?.targetConfigured&&telegram?.publisher?.webhookSecretConfigured?"ok":"idle"}>{telegram?.publisher?.targetConfigured?"TARGET SET":"SETUP REQUIRED"}</span></div>
+      <div className="source-hero"><div className="integration-icon"><Bot size={28}/></div><div><h3>Private bot inbox</h3><p>Send a video to your bot. It copies the message to your configured Telegram channel without storing the media on this app.</p></div></div>
+      <div className="source-facts">
+        <div><span>Bot token</span><b>{telegram?.configured?"CONNECTED":"MISSING"}</b></div>
+        <div><span>Webhook</span><b>{telegram?.webhook?.url?"ACTIVE":"NOT SET"}</b></div>
+        <div><span>Destination channel</span><b>{telegram?.publisher?.targetConfigured?"CONFIGURED":"MISSING"}</b></div>
+        <div><span>Authorized senders</span><b>{telegram?.publisher?.allowedSenders??0}</b></div>
+        <div><span>Webhook signature</span><b>{telegram?.publisher?.webhookSecretConfigured?"CONFIGURED":"MISSING"}</b></div>
+      </div>
+      {message&&<div className="notice"><span>{message}</span></div>}
+      <div className="heading-actions">
+        <button className="btn btn-primary" onClick={setupWebhook} disabled={settingUp||!telegram?.configured||!telegram?.publisher?.webhookSecretConfigured}>{settingUp?"Configuring...":"Enable bot webhook"}</button>
+        <button className="btn btn-secondary" onClick={onCheck} disabled={checking}>{checking?"Checking...":"Refresh status"}</button>
+      </div>
+      <div className="config-block"><label>PREVIEW ENVIRONMENT SECRETS</label>
+        <div className="source-facts">
+          <div><span>TELEGRAM_BOT_TOKEN</span><b>BotFather token</b></div>
+          <div><span>TELEGRAM_WEBHOOK_SECRET</span><b>Random 32+ character value</b></div>
+          <div><span>TELEGRAM_ALLOWED_USER_IDS</span><b>Your numeric Telegram ID</b></div>
+          <div><span>TELEGRAM_TARGET_CHAT_ID</span><b>@publicchannel or -100… private channel ID</b></div>
+        </div>
+        <small>Set these in Cloudflare Pages → telegram-video-hub-mirror-preview → Settings → Variables and Secrets → Preview. Never paste secret values into chat or the dashboard.</small>
+      </div>
+    </section>
+    <section className="panel info-card"><span className="panel-kicker">ONE-TIME SETUP</span><h2>How to activate</h2><ul>
+      <li>Add the bot to the destination channel as an administrator with permission to post messages.</li>
+      <li>Open a private chat with the bot and send /start, then /id. Add the returned numeric ID to TELEGRAM_ALLOWED_USER_IDS.</li>
+      <li>Set all four Preview variables, then return here and press Enable bot webhook.</li>
+      <li>Send a short test video to the bot. It will copy the video and caption to the destination channel.</li>
+    </ul><p className="muted-copy">Only authorized sender IDs can publish. Private channels require the bot to be a member/admin and the channel ID in -100… format.</p></section>
+  </div>;
+}
 function Diagnostics({telegram,onCheck,checking}:any){return <div className="diagnostic-grid"><section className="panel"><div className="panel-head"><div><span className="panel-kicker">RUNTIME</span><h2>System checks</h2></div><button className="btn btn-secondary" onClick={onCheck} disabled={checking}>{checking?"Running...":"Run checks"}</button></div>{[["Dashboard runtime","READY"],["Telegram credentials",telegram?.configured?"CONFIGURED":"MISSING"],["Playback adapter","DISABLED"],["HLS / MP4 fixtures","NOT INSTALLED"],["Safari iOS validation","PENDING"]].map(([a,b])=><div className="check-row" key={a}><span>{a}</span><b>{b}</b></div>)}</section><section className="panel"><span className="panel-kicker">PLAYER</span><h2>Playback readiness</h2><div className="player-placeholder"><Play size={27}/><b>Playback is disabled</b><span>No verified licensed stream is configured.</span></div><p className="muted-copy">The adapter accepts HTTPS HLS (.m3u8) and MP4 URLs only after authorization checks. No remote media is loaded in this preview.</p></section></div>}
 function Placeholder({name}: {name:string}){return <section className="panel placeholder-panel"><div className="integration-icon"><Sparkles size={24}/></div><span className="panel-kicker">WORKSPACE MODULE</span><h2>{name}</h2><p>This module is scaffolded for the next implementation pass. Workspace data stays local until a secure backend is configured.</p></section>}
