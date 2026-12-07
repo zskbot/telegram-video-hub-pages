@@ -4,11 +4,18 @@ export interface TelegramConfig {
   allowedUserIds: string;
   targetChatId: string;
 }
+export interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T>(): Promise<T | null>;
+  run(): Promise<unknown>;
+  all<T>(): Promise<{ results: T[] }>;
+}
+export interface D1Database {
+  prepare(sql: string): D1PreparedStatement;
+  batch(statements: D1PreparedStatement[]): Promise<unknown>;
+}
 export interface ConfigEnv {
-  TELEGRAM_CONFIG_DB?: {
-    prepare(sql: string): { bind(...values: unknown[]): { first<T>(): Promise<T | null>; run(): Promise<unknown>; all<T>(): Promise<{ results: T[] }> } };
-    batch(statements: Array<{ bind(...values: unknown[]): unknown }>): Promise<unknown>;
-  };
+  TELEGRAM_CONFIG_DB?: D1Database;
   TELEGRAM_CONFIG_ENCRYPTION_KEY?: string;
   TELEGRAM_CONFIG_ADMIN_KEY?: string;
   TELEGRAM_BOT_TOKEN?: string;
