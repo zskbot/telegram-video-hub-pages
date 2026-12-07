@@ -28,6 +28,9 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   };
   if (!validTelegramConfig(config, true)) return Response.json({ ok: false, error: botId === "primary" ? "Primary Preview bot token or webhook secret is missing. Enter them explicitly, or verify the existing Preview secrets." : "Demo bot token and webhook secret are required. Sender IDs and destination may be added after /id." }, { status: 400 });
   try {
+    const verifyResponse = await fetch("https://api.telegram.org/bot" + config.botToken + "/getMe", { signal: AbortSignal.timeout(8000) });
+    const verify = await verifyResponse.json() as { ok?: boolean };
+    if (!verifyResponse.ok || !verify.ok) return Response.json({ ok: false, error: "Telegram rejected this bot token. Check the token from @BotFather." }, { status: 400 });
     const encrypted = await encryptConfig({
       botToken: config.botToken.trim(), webhookSecret: config.webhookSecret.trim(),
       allowedUserIds: config.allowedUserIds.trim(), targetChatId: config.targetChatId.trim()
