@@ -1,8 +1,6 @@
 import { useMemo, useState } from "react";
 import { Clipboard, Copy, Eye, EyeOff, KeyRound, ShieldCheck, WandSparkles } from "lucide-react";
 
-const keys = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "TELEGRAM_ALLOWED_USER_IDS", "TELEGRAM_TARGET_CHAT_ID"] as const;
-
 export default function EnvSetup() {
   const [token, setToken] = useState("");
   const [secret, setSecret] = useState("");
