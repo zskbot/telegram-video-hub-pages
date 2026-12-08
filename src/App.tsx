@@ -4,6 +4,7 @@ import { Activity, Archive, ArrowDownToLine, ArrowUpRight, Bot, Check, ChevronDo
 import { getTelegramStatus, getVideoRecords, type TelegramStatus, type VideoRecord } from "./lib/telegram";
 import EnvSetup from "./EnvSetup";
 import VideoPlayer from "./VideoPlayer";
+import VideoStudio from "./VideoStudio";
 
 const seed: VideoRecord[] = [
   { id: "demo:101", title: "Product launch — feature walkthrough", source: "Studio Updates", category: "Product", duration: "08:42", status: "demo", addedAt: "2026-12-06" },
@@ -11,7 +12,7 @@ const seed: VideoRecord[] = [
   { id: "demo:103", title: "Cloud deployment briefing", source: "Engineering", category: "Engineering", duration: "06:21", status: "demo", addedAt: "2026-12-04" },
   { id: "demo:104", title: "Mobile interface review", source: "Design Notes", category: "Design", duration: "11:36", status: "demo", addedAt: "2026-12-03" },
 ];
-const nav = [{ label: "Workspace", items: [{ name: "Overview", icon: Grid2X2 }, { name: "Video library", icon: Film }, { name: "Video player", icon: Play }, { name: "Playlists", icon: ListVideo }, { name: "Categories", icon: Layers3 }] }, { label: "Manage", items: [{ name: "Telegram sources", icon: Radio }, { name: "Auto publisher", icon: Bot }, { name: "Diagnostics", icon: Gauge }, { name: "Settings", icon: Settings }] }];
+const nav = [{ label: "Workspace", items: [{ name: "Overview", icon: Grid2X2 }, { name: "Video library", icon: Film }, { name: "Video player", icon: Play }, { name: "Video Studio", icon: Clapperboard }, { name: "Playlists", icon: ListVideo }, { name: "Categories", icon: Layers3 }] }, { label: "Manage", items: [{ name: "Telegram sources", icon: Radio }, { name: "Auto publisher", icon: Bot }, { name: "Diagnostics", icon: Gauge }, { name: "Settings", icon: Settings }] }];
 const fmt = (n: number) => String(n).padStart(2, "0");
 
 export default function App() {
@@ -48,7 +49,7 @@ export default function App() {
       <div className="content">
         <div className="page-heading"><div><div className="eyebrow"><span className="live-dot"/> {t("CONTROL ROOM")} <span>/</span> DEC 07, 2026</div><h1>{title}<span className="heading-period">.</span></h1><p>{t("Monitor your authorized Telegram video workspace.")}</p></div><div className="heading-actions"><button className="btn btn-secondary" onClick={checkTelegram} disabled={checking}><Activity size={15}/>{checking ? t("Checking...") : t("Test connection")}</button><button className="btn btn-primary" onClick={() => {setActive("Telegram sources");setNotice("Connect an authorized Telegram bot using a server-side token.");}}><Plus size={16}/> {t("Add source")}</button></div></div>
         {notice && <div className="notice"><span>{notice}</span><button className="icon-btn" onClick={() => setNotice("")}><X size={15}/></button></div>}
-        {active === "Overview" ? <Overview videos={videos} telegram={telegram} onCheck={checkTelegram} checking={checking} onNavigate={setActive}/> : active === "Video library" ? <Library videos={videos} filter={filter} setFilter={setFilter}/> : active === "Video player" ? <VideoPlayer/> : active === "Telegram sources" ? <Sources telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Auto publisher" ? <Publisher telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Diagnostics" ? <Diagnostics telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Settings" ? <SettingsPage language={language} onLanguageChange={setLanguage}/> : <Placeholder name={active}/> }
+        {active === "Overview" ? <Overview videos={videos} telegram={telegram} onCheck={checkTelegram} checking={checking} onNavigate={setActive}/> : active === "Video library" ? <Library videos={videos} filter={filter} setFilter={setFilter}/> : active === "Video player" ? <VideoPlayer/> : active === "Video Studio" ? <VideoStudio/> : active === "Telegram sources" ? <Sources telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Auto publisher" ? <Publisher telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Diagnostics" ? <Diagnostics telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Settings" ? <SettingsPage language={language} onLanguageChange={setLanguage}/> : <Placeholder name={active}/> }
         <footer><span>TELEGRAM VIDEO HUB <b>0.1.0</b></span><span>AUTHORIZED MEDIA ONLY <span className="footer-sep">·</span> PREVIEW BUILD</span></footer>
       </div>
     </main>
