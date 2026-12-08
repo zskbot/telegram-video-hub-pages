@@ -72,6 +72,7 @@ export default function VideoStudio(){
    </section>
    <section className="panel studio-timeline">
     <div className="panel-head"><div><span className="panel-kicker">EDIT TIMELINE</span><h2><Scissors size={17}/> Timeline</h2></div><span className="muted-label">NON-DESTRUCTIVE · MAX 50 CLIPS</span></div>
+    <div className="studio-capability-note">Preview phát từng clip đã xác minh. Timeline, điểm cắt và chuyển cảnh được lưu dưới dạng metadata dựng phim; chức năng render/xuất MP4 chưa được bật.</div>
     <label className="studio-title-field">TÊN PROJECT<input value={title} maxLength={100} onChange={e=>setTitle(e.target.value)}/></label>
     {clips.length===0?<div className="studio-empty">Chưa có clip. Thêm video đã xác minh từ Media bin bên dưới.</div>:<>
      <div className="studio-ruler"><span>00:00</span><span>{seconds(totalDuration/2)}</span><span>{seconds(totalDuration)}</span></div>
