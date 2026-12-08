@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { t, setActiveLanguage, type Language } from "./i18n";
 import { Activity, Archive, ArrowDownToLine, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp, Clapperboard, Cloud, Command, Film, FolderOpen, Gauge, Grid2X2, HardDrive, Layers3, ListVideo, Menu, MoreHorizontal, Play, Plus, Radio, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Video, X } from "lucide-react";
-import { getTelegramStatus, type TelegramStatus, type VideoRecord } from "./lib/telegram";
+import { getTelegramStatus, getVideoRecords, type TelegramStatus, type VideoRecord } from "./lib/telegram";
 import EnvSetup from "./EnvSetup";
+import VideoPlayer from "./VideoPlayer";
+import VideoStudio from "./VideoStudio";
+import TelegramPublisher from "./TelegramPublisher";
 
 const seed: VideoRecord[] = [
   { id: "demo:101", title: "Product launch — feature walkthrough", source: "Studio Updates", category: "Product", duration: "08:42", status: "demo", addedAt: "2026-12-06" },
@@ -10,11 +13,12 @@ const seed: VideoRecord[] = [
   { id: "demo:103", title: "Cloud deployment briefing", source: "Engineering", category: "Engineering", duration: "06:21", status: "demo", addedAt: "2026-12-04" },
   { id: "demo:104", title: "Mobile interface review", source: "Design Notes", category: "Design", duration: "11:36", status: "demo", addedAt: "2026-12-03" },
 ];
-const nav = [{ label: "Workspace", items: [{ name: "Overview", icon: Grid2X2 }, { name: "Video library", icon: Film }, { name: "Playlists", icon: ListVideo }, { name: "Categories", icon: Layers3 }] }, { label: "Manage", items: [{ name: "Telegram sources", icon: Radio }, { name: "Auto publisher", icon: Bot }, { name: "Diagnostics", icon: Gauge }, { name: "Settings", icon: Settings }] }];
+const nav = [{ label: "Workspace", items: [{ name: "Overview", icon: Grid2X2 }, { name: "Video library", icon: Film }, { name: "Video player", icon: Play }, { name: "Video Studio", icon: Clapperboard }, { name: "Playlists", icon: ListVideo }, { name: "Categories", icon: Layers3 }] }, { label: "Manage", items: [{ name: "Telegram sources", icon: Radio }, { name: "Auto publisher", icon: Bot }, { name: "Diagnostics", icon: Gauge }, { name: "Settings", icon: Settings }] }];
 const fmt = (n: number) => String(n).padStart(2, "0");
 
 export default function App() {
-  const [active, setActive] = useState("Overview");
+  const telegramLoginSucceeded = new URLSearchParams(window.location.search).get("telegram_login") === "success";
+  const [active, setActive] = useState(() => new URLSearchParams(window.location.search).get("section") === "publisher" ? "Auto publisher" : "Overview");
   const [language, setLanguage] = useState<Language>(() => (localStorage.getItem("tvh-language") as Language) || "vi");
   useEffect(() => { localStorage.setItem("tvh-language", language); setActiveLanguage(language); }, [language]);
   setActiveLanguage(language);
@@ -22,16 +26,18 @@ export default function App() {
   const [filter, setFilter] = useState("All videos");
   const [mobileNav, setMobileNav] = useState(false);
   const [telegram, setTelegram] = useState<TelegramStatus | null>(null);
+  const [records, setRecords] = useState<VideoRecord[]>(seed);
   const [checking, setChecking] = useState(false);
-  const [notice, setNotice] = useState("");
-  const videos = useMemo(() => seed.filter(v => (filter === "All videos" || v.category === filter) && (v.title + v.source).toLowerCase().includes(query.toLowerCase())), [filter, query]);
+  const [notice, setNotice] = useState(telegramLoginSucceeded ? "Đăng nhập Telegram thành công. Phiên đã được lưu; đang khôi phục trạng thái tài khoản..." : "");
+  const videos = useMemo(() => records.filter(v => (filter === "All videos" || v.category === filter) && (v.title + v.source).toLowerCase().includes(query.toLowerCase())), [records, filter, query]);
   async function checkTelegram() {
     setChecking(true); setNotice("");
     try { const result = await getTelegramStatus(); setTelegram(result); setNotice(result.error || (result.configured ? "Telegram bot connected successfully." : "Add the bot token as a server-side secret to connect.")); }
     catch (e) { setNotice(e instanceof Error ? e.message : "Unable to reach the API."); }
     finally { setChecking(false); }
   }
-  useEffect(() => { void checkTelegram(); }, []);
+  useEffect(() => { if (telegramLoginSucceeded) { const url = new URL(window.location.href); url.searchParams.delete("telegram_login"); url.searchParams.delete("section"); window.history.replaceState({}, "", url.pathname + url.search + url.hash); } }, []);
+  useEffect(() => { void checkTelegram(); getVideoRecords().then(rows => { if (rows.length) setRecords(rows); }).catch(e => setNotice(e instanceof Error ? e.message : "Unable to load Preview D1 records.")); }, []);
   const title = t(active === "Overview" ? "Overview" : active);
   return <div className="app-shell">
     <aside className={"sidebar " + (mobileNav ? "open" : "")}>
@@ -46,7 +52,7 @@ export default function App() {
       <div className="content">
         <div className="page-heading"><div><div className="eyebrow"><span className="live-dot"/> {t("CONTROL ROOM")} <span>/</span> DEC 07, 2026</div><h1>{title}<span className="heading-period">.</span></h1><p>{t("Monitor your authorized Telegram video workspace.")}</p></div><div className="heading-actions"><button className="btn btn-secondary" onClick={checkTelegram} disabled={checking}><Activity size={15}/>{checking ? t("Checking...") : t("Test connection")}</button><button className="btn btn-primary" onClick={() => {setActive("Telegram sources");setNotice("Connect an authorized Telegram bot using a server-side token.");}}><Plus size={16}/> {t("Add source")}</button></div></div>
         {notice && <div className="notice"><span>{notice}</span><button className="icon-btn" onClick={() => setNotice("")}><X size={15}/></button></div>}
-        {active === "Overview" ? <Overview videos={seed} telegram={telegram} onCheck={checkTelegram} checking={checking} onNavigate={setActive}/> : active === "Video library" ? <Library videos={videos} filter={filter} setFilter={setFilter}/> : active === "Telegram sources" ? <Sources telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Auto publisher" ? <Publisher telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Diagnostics" ? <Diagnostics telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Settings" ? <SettingsPage language={language} onLanguageChange={setLanguage}/> : <Placeholder name={active}/> }
+        {active === "Overview" ? <Overview videos={videos} telegram={telegram} onCheck={checkTelegram} checking={checking} onNavigate={setActive}/> : active === "Video library" ? <Library videos={videos} filter={filter} setFilter={setFilter}/> : active === "Video player" ? <VideoPlayer/> : active === "Video Studio" ? <VideoStudio/> : active === "Telegram sources" ? <Sources telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Auto publisher" ? <TelegramPublisher telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Diagnostics" ? <Diagnostics telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Settings" ? <SettingsPage language={language} onLanguageChange={setLanguage}/> : <Placeholder name={active}/> }
         <footer><span>TELEGRAM VIDEO HUB <b>0.1.0</b></span><span>AUTHORIZED MEDIA ONLY <span className="footer-sep">·</span> PREVIEW BUILD</span></footer>
       </div>
     </main>
@@ -63,7 +69,64 @@ function Overview({videos, telegram, onCheck, checking, onNavigate}: {videos: Vi
 }
 function Stat({icon:Icon,label,value,note}:any){return <div className="stat-card"><div className="stat-top"><span>{label}</span><Icon size={17}/></div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div>}
 function Library({videos,filter,setFilter}:any){return <section className="panel library-panel"><div className="panel-head"><div><span className="panel-kicker">MEDIA INDEX</span><h2>Video library</h2></div><button className="btn btn-secondary" onClick={()=>setFilter("All videos")}><SlidersHorizontal size={15}/> Reset filters</button></div><div className="filter-row"><div className="filter-tabs">{["All videos","Product","Education","Engineering","Design"].map(f=><button className={filter===f?"active":""} key={f} onClick={()=>setFilter(f)}>{f}</button>)}</div><span className="muted-label">{videos.length} RECORDS</span></div><div className="table-wrap"><table><thead><tr><th>VIDEO</th><th>SOURCE</th><th>CATEGORY</th><th>DURATION</th><th>RIGHTS STATUS</th></tr></thead><tbody>{videos.map((v:VideoRecord)=><tr key={v.id}><td><div className="table-title"><span className="table-thumb"><Film size={15}/></span><b>{v.title}</b></div></td><td>{v.source}</td><td>{v.category}</td><td>{v.duration}</td><td><span className="status-pill demo-pill">DEMO ONLY</span></td></tr>)}</tbody></table></div>{videos.length===0&&<div className="empty-state">No matching videos. Try another search or category.</div>}<div className="table-foot">Showing {videos.length} sample metadata records <span>Playback disabled until source rights and media URLs are verified.</span></div></section>}
-function Sources({telegram,onCheck,checking}:any){return <div className="settings-layout"><section className="panel source-card"><div className="panel-head"><div><span className="panel-kicker">SOURCE ADAPTER</span><h2>Telegram Bot API</h2></div><span className="status-pill" data-state={telegram?.configured&&!telegram.error?"ok":"idle"}>{telegram?.configured&&!telegram.error?"CONNECTED":"NOT CONFIGURED"}</span></div><div className="source-hero"><div className="integration-icon"><Bot size={28}/></div><div><h3>Official Telegram integration</h3><p>Use a bot you control, added to a channel or group where you have permission to access the content.</p></div></div><div className="config-block"><label>SERVER SECRET</label><div className="secret-field"><span>TELEGRAM_BOT_TOKEN</span><span className="secret-mask">••••••••••••••••</span></div><small>Set this in Cloudflare Pages → Settings → Variables and Secrets. Never paste tokens into the browser or source code.</small></div><div className="source-facts"><div><span>API mode</span><b>Bot API</b></div><div><span>Session access</span><b>Bot-authorized only</b></div><div><span>Ingestion</span><b>Metadata adapter · pending</b></div></div><button className="btn btn-primary" onClick={onCheck} disabled={checking}><Activity size={15}/>{checking?"Testing...":"Test Telegram connection"}</button></section><section className="panel info-card"><span className="panel-kicker">IMPORTANT</span><h2>Access boundaries</h2><ul><li>Bot API does not enumerate arbitrary personal-account chats.</li><li>Add the bot to the specific channel or group and grant only the required permissions.</li><li>MTProto user sessions are not part of this deployment.</li><li>Unlicensed or unverified sources remain quarantined.</li></ul></section></div>}
+function Sources({telegram,onCheck,checking}:any){
+  const [sources,setSources]=useState<Array<{id:string;chat_id:string;title:string;username:string|null;status:string;last_message_at:string|null}>>([]);
+  const [channelId,setChannelId]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [loading,setLoading]=useState(true);
+  const [message,setMessage]=useState("");
+  const refreshSources=async()=>{
+    setLoading(true);
+    try{
+      const response=await fetch("/api/telegram/sources",{cache:"no-store",credentials:"same-origin"});
+      const result=await response.json();
+      if(!response.ok) throw new Error(result.error||"Không tải được danh sách channel.");
+      setSources(result.items||[]);
+    }catch(error){setMessage(error instanceof Error?error.message:"Không tải được danh sách channel.");}
+    finally{setLoading(false);}
+  };
+  useEffect(()=>{void refreshSources();},[]);
+  async function addSource(){
+    setBusy(true);setMessage("");
+    try{
+      const response=await fetch("/api/telegram/sources",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json",accept:"application/json"},body:JSON.stringify({chatId:channelId.trim()})});
+      const result=await response.json();
+      if(!response.ok||!result.ok) throw new Error(result.error||"Không thể thêm channel.");
+      setChannelId("");
+      setMessage("Đã thêm nguồn "+(result.source?.username?"@"+result.source.username:result.source?.title||result.source?.chat_id)+". Video mới sẽ được nhận qua webhook.");
+      await refreshSources();
+      await onCheck();
+    }catch(error){setMessage(error instanceof Error?error.message:"Không thể thêm channel.");}
+    finally{setBusy(false);}
+  }
+  async function pauseSource(chatId:string){
+    setBusy(true);setMessage("");
+    try{
+      const response=await fetch("/api/telegram/sources",{method:"DELETE",credentials:"same-origin",headers:{"content-type":"application/json",accept:"application/json"},body:JSON.stringify({chatId})});
+      const result=await response.json();
+      if(!response.ok||!result.ok) throw new Error(result.error||"Không thể tạm dừng nguồn.");
+      await refreshSources();
+    }catch(error){setMessage(error instanceof Error?error.message:"Không thể tạm dừng nguồn.");}
+    finally{setBusy(false);}
+  }
+  return <div className="settings-layout">
+    <section className="panel source-card">
+      <div className="panel-head"><div><span className="panel-kicker">TELEGRAM CHANNEL INGESTION</span><h2>Quản lý kênh nguồn</h2></div><span className="status-pill" data-state={telegram?.configured&&!telegram.error?"ok":"idle"}>{telegram?.configured&&!telegram.error?"BOT CONNECTED":"BOT NOT READY"}</span></div>
+      <div className="source-hero"><div className="integration-icon"><Bot size={28}/></div><div><h3>Thu thập video gần thời gian thực</h3><p>Thêm bot vào từng channel với quyền Administrator. Webhook sẽ nhận bài đăng video mới và lưu metadata vào Preview D1.</p></div></div>
+      <div className="config-block"><label>THÊM CHANNEL NGUỒN</label>
+        <div className="env-field"><label htmlFor="telegram-source-channel">PUBLIC USERNAME / PRIVATE CHANNEL ID</label><input id="telegram-source-channel" autoComplete="off" spellCheck={false} placeholder="@tenkenh hoặc -100..." value={channelId} onChange={e=>setChannelId(e.target.value)}/></div>
+        <div className="heading-actions"><button className="btn btn-primary" onClick={addSource} disabled={busy||!channelId.trim()||!telegram?.configured}> {busy?"Đang xác minh...":"Thêm và xác minh channel"} </button><button className="btn btn-secondary" onClick={()=>void refreshSources()} disabled={busy||loading}>Làm mới danh sách</button></div>
+      </div>
+      {message&&<div className="notice" role="status">{message}</div>}
+      <div className="config-block"><label>CHANNELS ĐÃ ĐĂNG KÝ · {sources.length}</label>
+        {loading?<p className="muted-copy">Đang tải danh sách nguồn...</p>:sources.length===0?<p className="muted-copy">Chưa có channel nguồn. Đăng nhập Telegram, thêm bot làm quản trị viên kênh rồi nhập @username hoặc ID.</p>:sources.map(source=><div className="check-row" key={source.id}><span><b>{source.username?"@"+source.username:source.title}</b><small> {source.chat_id} · {source.last_message_at?"Đã nhận bài đăng":"Chưa nhận video"} </small></span><span className="heading-actions"><b>{source.status==="active"?"ACTIVE":"PAUSED"}</b>{source.status==="active"&&<button className="btn btn-secondary" disabled={busy} onClick={()=>void pauseSource(source.chat_id)}>Tạm dừng</button>}</span></div>)}
+      </div>
+      <div className="source-facts"><div><span>Ingestion</span><b>CHANNEL POST WEBHOOK</b></div><div><span>Storage</span><b>PREVIEW D1</b></div><div><span>Rights</span><b>QUARANTINED</b></div></div>
+      <button className="btn btn-secondary" onClick={onCheck} disabled={checking}>{checking?"Đang kiểm tra...":"Kiểm tra kết nối bot"}</button>
+    </section>
+    <section className="panel info-card"><span className="panel-kicker">ACCESS BOUNDARIES</span><h2>Điều kiện thu thập</h2><ul><li>Bot API chỉ nhận bài đăng mới sau khi bot được thêm vào channel và webhook đã bật.</li><li>Bot phải là quản trị viên trong từng channel nguồn; tài khoản đăng nhập phải là chủ kênh hoặc quản trị viên.</li><li>Không tự đọc được lịch sử video cũ hoặc mọi kênh công khai mà bot chưa tham gia.</li><li>Video được ghi metadata và file_id; nội dung chưa tự động tải về kho media.</li><li>Nguồn mới được cách ly quyền sử dụng cho đến khi kiểm tra bản quyền.</li></ul><p className="muted-copy">Muốn quét lịch sử kênh công khai và đồng bộ nguồn mà bot không thể tham gia, cần connector MTProto riêng được ủy quyền; không thể giả lập bằng Bot API.</p></section>
+  </div>;
+}
 function Publisher({telegram,onCheck,checking}:any){
   const [settingUp,setSettingUp]=useState(false);
   const [message,setMessage]=useState("");
@@ -112,7 +175,7 @@ function Publisher({telegram,onCheck,checking}:any){
     </ul><p className="muted-copy">Only authorized sender IDs can publish. Private channels require the bot to be a member/admin and the channel ID in -100… format.</p></section>
   </div>;
 }
-function Diagnostics({telegram,onCheck,checking}:any){return <div className="diagnostic-grid"><section className="panel"><div className="panel-head"><div><span className="panel-kicker">RUNTIME</span><h2>System checks</h2></div><button className="btn btn-secondary" onClick={onCheck} disabled={checking}>{checking?"Running...":"Run checks"}</button></div>{[["Dashboard runtime","READY"],["Telegram credentials",telegram?.configured?"CONFIGURED":"MISSING"],["Playback adapter","DISABLED"],["HLS / MP4 fixtures","NOT INSTALLED"],["Safari iOS validation","PENDING"]].map(([a,b])=><div className="check-row" key={a}><span>{a}</span><b>{b}</b></div>)}</section><section className="panel"><span className="panel-kicker">PLAYER</span><h2>Playback readiness</h2><div className="player-placeholder"><Play size={27}/><b>Playback is disabled</b><span>No verified licensed stream is configured.</span></div><p className="muted-copy">The adapter accepts HTTPS HLS (.m3u8) and MP4 URLs only after authorization checks. No remote media is loaded in this preview.</p></section></div>}
+function Diagnostics({telegram,onCheck,checking}:any){return <div className="diagnostic-grid"><section className="panel"><div className="panel-head"><div><span className="panel-kicker">RUNTIME</span><h2>System checks</h2></div><button className="btn btn-secondary" onClick={onCheck} disabled={checking}>{checking?"Running...":"Run checks"}</button></div>{[["Dashboard runtime","READY"],["Telegram credentials",telegram?.configured?"CONFIGURED":"MISSING"],["Playback adapter","HLS.js + HTML5"],["HLS / MP4 fixtures","LOCAL / HTTPS INPUT"],["Safari iOS validation","PENDING"]].map(([a,b])=><div className="check-row" key={a}><span>{a}</span><b>{b}</b></div>)}</section><section className="panel"><span className="panel-kicker">PLAYER</span><h2>Playback readiness</h2><div className="player-placeholder"><Play size={27}/><b>Playback is disabled</b><span>No verified licensed stream is configured.</span></div><p className="muted-copy">The adapter accepts HTTPS HLS (.m3u8) and MP4 URLs only after authorization checks. No remote media is loaded in this preview.</p></section></div>}
 function SettingsPage({language,onLanguageChange}:{language:Language;onLanguageChange:(value:Language)=>void}) {
   const choices:[Language,string,string][] = [["vi","🇻🇳","Tiếng Việt"],["en","🇺🇸","English"],["zh-CN","🇨🇳","简体中文"],["ja","🇯🇵","日本語"],["ko","🇰🇷","한국어"],["th","🇹🇭","ไทย"],["fr","🇫🇷","Français"],["es","🇪🇸","Español"]];
   return <div className="settings-layout">
@@ -125,6 +188,9 @@ function SettingsPage({language,onLanguageChange}:{language:Language;onLanguageC
       <div className="safety-note"><Check size={16}/><span>{t("Language preference is stored locally in this browser. It does not change Telegram bot settings or server secrets.")}</span></div>
     </section>
     <TelegramLoginCard />
+    <EnvSetup botId="primary" />
+    <EnvSetup botId="demo" />
+    <EnvSetup botId="admin" />
     <section className="panel info-card"><span className="panel-kicker">{t("LANGUAGE SUPPORT")}</span><h2>{t("Available languages")}</h2><p className="muted-copy">{t("Vietnamese is the default language. English, Chinese, Japanese, Korean, Thai, French and Spanish are also available.")}</p><div className="source-facts"><div><span>{t("Current language")}</span><b>{choices.find(([code])=>code===language)?.[2]}</b></div><div><span>{t("Preference")}</span><b>{t("Saved automatically")}</b></div></div></section>
   </div>;
 }

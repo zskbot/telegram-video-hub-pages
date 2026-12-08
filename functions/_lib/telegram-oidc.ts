@@ -7,7 +7,7 @@ export interface TelegramOidcEnv {
 export const cookieName = "tg_login_tx";
 export const sessionCookie = "tg_login_session";
 const enc = new TextEncoder();
-const b64 = (b:Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+const b64 = (b:Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64 = (s:string) => {
  const normalized=s.replace(/-/g,"+").replace(/_/g,"/");
  return Uint8Array.from(atob(normalized+"=".repeat((4-normalized.length%4)%4)),c=>c.charCodeAt(0));

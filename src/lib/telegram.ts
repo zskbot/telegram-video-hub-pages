@@ -36,3 +36,19 @@ export function isAllowedPlaybackUrl(value: string): boolean {
   try { const url = new URL(value); return url.protocol === "https:" && (url.pathname.toLowerCase().endsWith(".m3u8") || url.pathname.toLowerCase().endsWith(".mp4")); }
   catch { return false; }
 }
+export async function getVideoRecords(): Promise<VideoRecord[]> {
+  const response = await fetch("/api/videos?limit=100", { headers: { accept: "application/json" }, cache: "no-store" });
+  const payload = await response.json().catch(() => ({})) as { ok?: boolean; items?: Array<Record<string, unknown>>; error?: string };
+  if (!response.ok || !payload.ok || !Array.isArray(payload.items)) {
+    throw new Error(payload.error || "Unable to load video records from Preview D1.");
+  }
+  return payload.items.map((row) => ({
+    id: String(row.id || ""),
+    title: String(row.title || "Telegram video"),
+    source: String(row.source_name || row.source || "Telegram"),
+    category: "Unsorted",
+    duration: typeof row.duration_seconds === "number" ? String(row.duration_seconds) + "s" : "—",
+    status: row.rights_status === "licensed" ? "licensed" : "quarantined",
+    addedAt: String(row.created_at || ""),
+  }));
+}
