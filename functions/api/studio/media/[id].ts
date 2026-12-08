@@ -1,6 +1,6 @@
 import { readTelegramConfig, type ConfigEnv } from "../../../_lib/telegram-config";
 import { studioJson, studioUser, type StudioEnv } from "../../../_lib/studio-auth";
-interface Env extends ConfigEnv,StudioEnv {}
+type Env = ConfigEnv & StudioEnv;
 export const onRequestGet=async({request,env,params}:{request:Request;env:Env;params:Record<string,string>})=>{
  if(!env.TELEGRAM_CONFIG_DB)return studioJson({ok:false,error:"Preview D1 is unavailable."},503);
  if(!(await studioUser(request,env)))return studioJson({ok:false,error:"Sign in with Telegram first."},401);
