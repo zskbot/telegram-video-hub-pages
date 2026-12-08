@@ -1,7 +1,7 @@
 import { decryptConfig, encryptConfig, readTelegramConfig, type ConfigEnv } from "../../_lib/telegram-config";
 import { getCookie, json, sessionCookie, type TelegramOidcEnv } from "../../_lib/telegram-oidc";
 
-interface Env extends ConfigEnv, TelegramOidcEnv {}
+type Env = ConfigEnv & Omit<TelegramOidcEnv, "TELEGRAM_CONFIG_DB">;
 
 async function currentUser(request: Request, env: Env) {
   const session = getCookie(request, sessionCookie);
