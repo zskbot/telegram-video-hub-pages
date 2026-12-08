@@ -1,4 +1,4 @@
-import { readTelegramConfig, type ConfigEnv } from "../../../_lib/telegram-config";
+import { readTelegramConfig, telegramBotId, type ConfigEnv } from "../../../_lib/telegram-config";
 import { studioJson, studioUser, type StudioEnv } from "../../../_lib/studio-auth";
 type Env = ConfigEnv & StudioEnv;
 type MediaRow = { file_id: string | null; mime_type: string | null; source: string; metadata_json: string | null };
@@ -22,7 +22,7 @@ export const onRequestGet = async ({ request, env, params }: {
 
   let metadata: { botId?: string } = {};
   try { metadata = JSON.parse(row.metadata_json || "{}") as { botId?: string }; } catch { /* legacy rows use primary */ }
-  const botId = metadata.botId || "primary";
+  const botId = telegramBotId(metadata.botId);
   let config;
   try { config = await readTelegramConfig(env, botId); }
   catch { return studioJson({ ok: false, error: "Telegram source credentials are unavailable." }, 503); }
