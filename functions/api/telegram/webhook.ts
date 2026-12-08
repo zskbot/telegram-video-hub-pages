@@ -4,7 +4,7 @@ type TelegramMessage = {
   message_id: number; text?: string; caption?: string; date?: number;
   video?: { duration?: number; mime_type?: string; file_id?: string; file_unique_id?: string };
   document?: { duration?: number; mime_type?: string; file_id?: string; file_unique_id?: string; file_name?: string };
-  chat: { id: number; type: string }; from?: { id: number };
+  chat: { id: number; type: string; title?: string; username?: string }; from?: { id: number };
 };
 async function api(token: string, method: string, body: unknown) {
   const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
@@ -23,9 +23,46 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   catch { return Response.json({ ok: false, error: "Stored configuration unavailable." }, { status: 503 }); }
   if (!config?.botToken || !config.webhookSecret) return Response.json({ ok: false, error: "Telegram webhook is not configured." }, { status: 503 });
   if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== config.webhookSecret) return Response.json({ ok: false }, { status: 401 });
-  let update: { message?: TelegramMessage };
-  try { update = await request.json() as { message?: TelegramMessage }; }
+  let update: { message?: TelegramMessage; channel_post?: TelegramMessage; edited_channel_post?: TelegramMessage };
+  try { update = await request.json() as typeof update; }
   catch { return Response.json({ ok: false, error: "Invalid update payload." }, { status: 400 }); }
+
+  // Ingest new and edited posts from explicitly registered source channels.
+  const channelMessage = update.channel_post || update.edited_channel_post;
+  if (channelMessage?.chat?.type === "channel") {
+    if (!env.TELEGRAM_CONFIG_DB) return Response.json({ ok: false, error: "Preview D1 unavailable." }, { status: 503 });
+    const chatId = String(channelMessage.chat.id);
+    const source = await env.TELEGRAM_CONFIG_DB.prepare(
+      "SELECT title, username FROM telegram_sources WHERE chat_id=? AND status='active' LIMIT 1"
+    ).bind(chatId).first<{ title: string; username: string | null }>();
+    if (!source) return Response.json({ ok: true, ignored: "unregistered_channel" });
+    if (!isVideo(channelMessage)) return Response.json({ ok: true, ignored: "not_video" });
+    const media = channelMessage.video || channelMessage.document!;
+    const sourceId = "channel:" + chatId + ":" + String(channelMessage.message_id);
+    const recordId = "telegram_channel:" + sourceId;
+    const title = (channelMessage.caption || channelMessage.document?.file_name || "Telegram channel video").slice(0, 180);
+    try {
+      await env.TELEGRAM_CONFIG_DB.prepare(
+        "INSERT INTO video_records (id, source, source_id, title, caption, source_name, media_type, duration_seconds, mime_type, file_id, file_unique_id, chat_id, message_id, message_date, rights_status, metadata_json, updated_at) VALUES (?, 'telegram_channel', ?, ?, ?, ?, 'video', ?, ?, ?, ?, ?, ?, ?, 'quarantined', ?, CURRENT_TIMESTAMP) ON CONFLICT(source, source_id) DO UPDATE SET title=excluded.title, caption=excluded.caption, duration_seconds=excluded.duration_seconds, mime_type=excluded.mime_type, file_id=excluded.file_id, file_unique_id=excluded.file_unique_id, message_date=excluded.message_date, metadata_json=excluded.metadata_json, updated_at=CURRENT_TIMESTAMP"
+      ).bind(
+        recordId, sourceId, title, (channelMessage.caption || "").slice(0, 4000),
+        source.title || source.username || chatId, media.duration || null, media.mime_type || null,
+        media.file_id || null, media.file_unique_id || null, chatId, String(channelMessage.message_id),
+        channelMessage.date ? new Date(channelMessage.date * 1000).toISOString() : null,
+        JSON.stringify({ chatId, channelUsername: channelMessage.chat.username || source.username, updateType: update.edited_channel_post ? "edited_channel_post" : "channel_post", rightsStatus: "quarantined" })
+      ).run();
+      await env.TELEGRAM_CONFIG_DB.prepare(
+        "UPDATE telegram_sources SET last_message_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE chat_id=?"
+      ).bind(chatId).run();
+      await env.TELEGRAM_CONFIG_DB.prepare(
+        "INSERT INTO source_sync_state (source, last_synced_at, last_status, last_error, updated_at) VALUES (?, CURRENT_TIMESTAMP, 'success', NULL, CURRENT_TIMESTAMP) ON CONFLICT(source) DO UPDATE SET last_synced_at=CURRENT_TIMESTAMP, last_status='success', last_error=NULL, updated_at=CURRENT_TIMESTAMP"
+      ).bind("telegram_channel:" + chatId).run();
+      return Response.json({ ok: true, ingested: true, source: chatId, messageId: channelMessage.message_id });
+    } catch {
+      return Response.json({ ok: false, error: "Channel video metadata could not be saved to Preview D1." }, { status: 503 });
+    }
+  }
+
   const message = update.message;
   if (!message || message.chat?.type !== "private" || !message.from?.id) return Response.json({ ok: true });
   const senderId = String(message.from.id);
