@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
 import { FileVideo, Link2, Play, RotateCcw, ShieldCheck } from "lucide-react";
 
+type VerifiedAsset = { id: string; title: string; duration_seconds: number | null };
+
 export default function VideoPlayer() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [url, setUrl] = useState("");
@@ -10,6 +12,17 @@ export default function VideoPlayer() {
   const [error, setError] = useState("");
   const [speed, setSpeed] = useState("1");
   const [kind, setKind] = useState("—");
+  const [verifiedAssets, setVerifiedAssets] = useState<VerifiedAsset[]>([]);
+  const [selectedAsset, setSelectedAsset] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    fetch("/api/studio", { headers: { accept: "application/json" }, cache: "no-store" })
+      .then(async response => response.ok ? await response.json() : null)
+      .then(payload => { if (live && payload?.ok && Array.isArray(payload.assets)) setVerifiedAssets(payload.assets); })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -53,6 +66,12 @@ export default function VideoPlayer() {
     setSource(value);
   }
 
+  function loadTelegramAsset() {
+    const asset = verifiedAssets.find(item => item.id === selectedAsset);
+    if (!asset) { setError("Chưa chọn video Telegram đã xác minh."); return; }
+    setError(""); setUrl(""); setFileName(asset.title); setSource("/api/studio/media/" + encodeURIComponent(asset.id));
+  }
+
   function loadFile(file?: File) {
     if (!file) return;
     if (!file.type.startsWith("video/")) {
@@ -83,6 +102,10 @@ export default function VideoPlayer() {
     </section>
     <section className="panel player-source-panel">
       <span className="panel-kicker">ADD MEDIA</span><h2>Nạp nguồn video</h2>
+      <label className="player-input-label">VIDEO TELEGRAM ĐÃ XÁC MINH QUYỀN</label>
+      <div className="player-url-row"><select value={selectedAsset} onChange={e => setSelectedAsset(e.target.value)}><option value="">Chọn video từ thư viện Telegram</option>{verifiedAssets.map(asset => <option key={asset.id} value={asset.id}>{asset.title}</option>)}</select><button className="btn btn-primary" onClick={loadTelegramAsset} disabled={!verifiedAssets.length}><Play size={14}/> Mở</button></div>
+      <small className="studio-muted">{verifiedAssets.length ? verifiedAssets.length + " video đã xác minh" : "Đăng nhập Telegram để xem thư viện đã xác minh."}</small>
+      <div className="player-or">HOẶC URL / TỆP CỤC BỘ</div>
       <label className="player-input-label">URL video HTTPS</label>
       <div className="player-url-row"><input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.com/video.m3u8"/><button className="btn btn-primary" onClick={loadUrl}><Link2 size={14}/> Mở</button></div>
       <div className="player-or">HOẶC</div>
