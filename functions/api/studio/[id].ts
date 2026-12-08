@@ -14,7 +14,7 @@ export const onRequestPut=async({request,env,params}:{request:Request;env:Env;pa
   if(!raw||typeof raw!=="object")return studioJson({ok:false,error:"Invalid clip."},400);
   const c=raw as Record<string,unknown>,videoId=typeof c.videoId==="string"?c.videoId:"",inPoint=Number(c.inPoint),outPoint=Number(c.outPoint),transition=c.transition,transitionDuration=Number(c.transitionDuration);
   if(!videoId||!Number.isFinite(inPoint)||!Number.isFinite(outPoint)||inPoint<0||outPoint<=inPoint||outPoint>86400||typeof transition!=="string"||!transitions.has(transition)||!Number.isFinite(transitionDuration)||transitionDuration<0||transitionDuration>3)return studioJson({ok:false,error:"Invalid clip timing or transition."},400);
-  const asset=await env.TELEGRAM_CONFIG_DB.prepare("SELECT duration_seconds FROM video_records WHERE id=? AND source='telegram_bot' AND rights_status='verified'").bind(videoId).first<{duration_seconds:number|null}>();
+  const asset=await env.TELEGRAM_CONFIG_DB.prepare("SELECT duration_seconds FROM video_records WHERE id=? AND source='telegram_bot' AND rights_status='verified' AND EXISTS (SELECT 1 FROM video_rights_reviews r WHERE r.video_id=video_records.id AND r.decision='verified')").bind(videoId).first<{duration_seconds:number|null}>();
   if(!asset||(asset.duration_seconds&&outPoint>asset.duration_seconds))return studioJson({ok:false,error:"Every clip must reference a verified Telegram video and stay within its duration."},400);
   clips.push({videoId,inPoint,outPoint,transition:transition as Clip["transition"],transitionDuration});
  }
