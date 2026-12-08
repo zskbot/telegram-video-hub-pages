@@ -1,4 +1,4 @@
-import { decryptConfig, encryptConfig, readTelegramConfig, type ConfigEnv } from "../../_lib/telegram-config";
+import { encryptConfig, readTelegramConfig, type ConfigEnv } from "../../_lib/telegram-config";
 import { getCookie, json, sessionCookie, type TelegramOidcEnv } from "../../_lib/telegram-oidc";
 
 type Env = ConfigEnv & Omit<TelegramOidcEnv, "TELEGRAM_CONFIG_DB">;
