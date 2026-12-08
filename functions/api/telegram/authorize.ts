@@ -45,7 +45,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     const me = await meResponse.json() as { ok?: boolean; result?: { id?: number } };
     if (!me.ok || !me.result?.id) return json({ error: "Could not verify the configured Telegram bot." }, 502);
     const [userResponse, botResponse] = await Promise.all([
-      fetch(apiBase + "getChatMember", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: config.targetChatId, user_id: user.telegram_user_id }), signal: AbortSignal.timeout(8000) }),
+      fetch(apiBase + "getChatMember", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: config.targetChatId, user_id: Number(user.telegram_user_id) }), signal: AbortSignal.timeout(8000) }),
       fetch(apiBase + "getChatMember", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: config.targetChatId, user_id: me.result.id }), signal: AbortSignal.timeout(8000) })
     ]);
     const userMember = await userResponse.json() as { ok?: boolean; result?: { status?: string } };
