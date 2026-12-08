@@ -19,7 +19,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     }
     const response = await fetch(base + "setWebhook", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ url: webhookUrl.toString(), secret_token: config.webhookSecret, allowed_updates: ["message"], drop_pending_updates: false }),
+      body: JSON.stringify({ url: webhookUrl.toString(), secret_token: config.webhookSecret, allowed_updates: ["message", "channel_post", "edited_channel_post"], drop_pending_updates: false }),
       signal: AbortSignal.timeout(10000)
     });
     const result = await response.json() as { ok?: boolean; description?: string };
