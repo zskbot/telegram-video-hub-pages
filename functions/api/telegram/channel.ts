@@ -28,7 +28,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     if (!me.ok || !me.result?.id) return json({ error: "Could not verify the configured bot token." }, 502);
     const [chatResponse, userResponse, botResponse] = await Promise.all([
       fetch(base + "getChat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chatId }), signal: AbortSignal.timeout(8000) }),
-      fetch(base + "getChatMember", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chatId, user_id: user.telegram_user_id }), signal: AbortSignal.timeout(8000) }),
+      fetch(base + "getChatMember", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chatId, user_id: Number(user.telegram_user_id) }), signal: AbortSignal.timeout(8000) }),
       fetch(base + "getChatMember", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chatId, user_id: me.result.id }), signal: AbortSignal.timeout(8000) })
     ]);
     const [chat, userMember, botMember] = await Promise.all([chatResponse.json(), userResponse.json(), botResponse.json()]) as [
