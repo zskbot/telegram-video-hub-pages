@@ -17,7 +17,8 @@ const nav = [{ label: "Workspace", items: [{ name: "Overview", icon: Grid2X2 }, 
 const fmt = (n: number) => String(n).padStart(2, "0");
 
 export default function App() {
-  const [active, setActive] = useState("Overview");
+  const telegramLoginSucceeded = new URLSearchParams(window.location.search).get("telegram_login") === "success";
+  const [active, setActive] = useState(() => new URLSearchParams(window.location.search).get("section") === "publisher" ? "Auto publisher" : "Overview");
   const [language, setLanguage] = useState<Language>(() => (localStorage.getItem("tvh-language") as Language) || "vi");
   useEffect(() => { localStorage.setItem("tvh-language", language); setActiveLanguage(language); }, [language]);
   setActiveLanguage(language);
@@ -27,7 +28,7 @@ export default function App() {
   const [telegram, setTelegram] = useState<TelegramStatus | null>(null);
   const [records, setRecords] = useState<VideoRecord[]>(seed);
   const [checking, setChecking] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(telegramLoginSucceeded ? "Đăng nhập Telegram thành công. Phiên đã được lưu; đang khôi phục trạng thái tài khoản..." : "");
   const videos = useMemo(() => records.filter(v => (filter === "All videos" || v.category === filter) && (v.title + v.source).toLowerCase().includes(query.toLowerCase())), [records, filter, query]);
   async function checkTelegram() {
     setChecking(true); setNotice("");
@@ -35,6 +36,7 @@ export default function App() {
     catch (e) { setNotice(e instanceof Error ? e.message : "Unable to reach the API."); }
     finally { setChecking(false); }
   }
+  useEffect(() => { if (telegramLoginSucceeded) { const url = new URL(window.location.href); url.searchParams.delete("telegram_login"); url.searchParams.delete("section"); window.history.replaceState({}, "", url.pathname + url.search + url.hash); } }, []);
   useEffect(() => { void checkTelegram(); getVideoRecords().then(rows => { if (rows.length) setRecords(rows); }).catch(e => setNotice(e instanceof Error ? e.message : "Unable to load Preview D1 records.")); }, []);
   const title = t(active === "Overview" ? "Overview" : active);
   return <div className="app-shell">
