@@ -17,7 +17,7 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
   if (!env.TELEGRAM_CONFIG_DB) return json({ error: "Preview D1 is unavailable." }, 503);
   try {
     const rows = await env.TELEGRAM_CONFIG_DB.prepare(
-      "SELECT id, chat_id, title, username, status, last_message_at, created_at FROM telegram_sources ORDER BY created_at DESC LIMIT 500"
+      "SELECT id, chat_id, title, username, status, last_message_at, created_at FROM telegram_sources WHERE status='active' AND added_by_telegram_user_id=? ORDER BY created_at DESC LIMIT 500"
     ).bind(user.telegram_user_id).all();
     return json({ ok: true, items: rows.results || [] });
   } catch {
