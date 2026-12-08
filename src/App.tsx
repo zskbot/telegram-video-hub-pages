@@ -5,6 +5,7 @@ import { getTelegramStatus, getVideoRecords, type TelegramStatus, type VideoReco
 import EnvSetup from "./EnvSetup";
 import VideoPlayer from "./VideoPlayer";
 import VideoStudio from "./VideoStudio";
+import TelegramPublisher from "./TelegramPublisher";
 
 const seed: VideoRecord[] = [
   { id: "demo:101", title: "Product launch — feature walkthrough", source: "Studio Updates", category: "Product", duration: "08:42", status: "demo", addedAt: "2026-12-06" },
@@ -49,7 +50,7 @@ export default function App() {
       <div className="content">
         <div className="page-heading"><div><div className="eyebrow"><span className="live-dot"/> {t("CONTROL ROOM")} <span>/</span> DEC 07, 2026</div><h1>{title}<span className="heading-period">.</span></h1><p>{t("Monitor your authorized Telegram video workspace.")}</p></div><div className="heading-actions"><button className="btn btn-secondary" onClick={checkTelegram} disabled={checking}><Activity size={15}/>{checking ? t("Checking...") : t("Test connection")}</button><button className="btn btn-primary" onClick={() => {setActive("Telegram sources");setNotice("Connect an authorized Telegram bot using a server-side token.");}}><Plus size={16}/> {t("Add source")}</button></div></div>
         {notice && <div className="notice"><span>{notice}</span><button className="icon-btn" onClick={() => setNotice("")}><X size={15}/></button></div>}
-        {active === "Overview" ? <Overview videos={videos} telegram={telegram} onCheck={checkTelegram} checking={checking} onNavigate={setActive}/> : active === "Video library" ? <Library videos={videos} filter={filter} setFilter={setFilter}/> : active === "Video player" ? <VideoPlayer/> : active === "Video Studio" ? <VideoStudio/> : active === "Telegram sources" ? <Sources telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Auto publisher" ? <Publisher telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Diagnostics" ? <Diagnostics telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Settings" ? <SettingsPage language={language} onLanguageChange={setLanguage}/> : <Placeholder name={active}/> }
+        {active === "Overview" ? <Overview videos={videos} telegram={telegram} onCheck={checkTelegram} checking={checking} onNavigate={setActive}/> : active === "Video library" ? <Library videos={videos} filter={filter} setFilter={setFilter}/> : active === "Video player" ? <VideoPlayer/> : active === "Video Studio" ? <VideoStudio/> : active === "Telegram sources" ? <Sources telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Auto publisher" ? <TelegramPublisher telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Diagnostics" ? <Diagnostics telegram={telegram} onCheck={checkTelegram} checking={checking}/> : active === "Settings" ? <SettingsPage language={language} onLanguageChange={setLanguage}/> : <Placeholder name={active}/> }
         <footer><span>TELEGRAM VIDEO HUB <b>0.1.0</b></span><span>AUTHORIZED MEDIA ONLY <span className="footer-sep">·</span> PREVIEW BUILD</span></footer>
       </div>
     </main>
