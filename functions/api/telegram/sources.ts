@@ -18,7 +18,7 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
   try {
     const rows = await env.TELEGRAM_CONFIG_DB.prepare(
       "SELECT id, chat_id, title, username, status, last_message_at, created_at FROM telegram_sources ORDER BY created_at DESC LIMIT 500"
-    ).all();
+    ).bind(user.telegram_user_id).all();
     return json({ ok: true, items: rows.results || [] });
   } catch {
     return json({ error: "Telegram source registry is not initialized. Apply migration 0004 first." }, 503);
