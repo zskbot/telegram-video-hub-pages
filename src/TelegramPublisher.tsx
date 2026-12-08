@@ -138,8 +138,8 @@ export default function TelegramPublisher({ telegram, onCheck, checking }: Props
     </section>
     <section className="panel info-card"><span className="panel-kicker">SECURE SETUP</span><h2>Quy trình kết nối</h2><ol>
       <li>Nhấn Đăng nhập bằng Telegram và xác nhận trên Telegram.</li>
-      <li>Nhấn Ủy quyền tài khoản này để tự thêm Telegram ID vào danh sách gửi video.</li>
-      <li>Thêm bot vào channel với quyền đăng bài; hoàn tất xác minh channel.</li>
+      <li>Thêm bot vào channel với quyền Administrator → Post Messages, rồi kết nối channel bằng @username hoặc ID riêng tư.</li>
+      <li>Kích hoạt webhook; sau khi channel và quyền đăng bài được xác minh, nhấn Ủy quyền tài khoản này.</li>
       <li>Gửi video vào bot riêng tư để publish.</li>
     </ol><p className="muted-copy">Bạn có thể thu hồi quyền gửi video bất kỳ lúc nào. Việc đăng nhập không tự động cấp quyền quản trị channel.</p></section>
   </div>;
