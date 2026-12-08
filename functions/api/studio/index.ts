@@ -6,8 +6,8 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
  try{
   const [projects,assets,pending]=await Promise.all([
    env.TELEGRAM_CONFIG_DB.prepare("SELECT id,title,project_json,created_at,updated_at FROM studio_projects WHERE owner_telegram_user_id=? ORDER BY updated_at DESC LIMIT 50").bind(userId).all<Record<string,unknown>>(),
-   env.TELEGRAM_CONFIG_DB.prepare("SELECT id,title,source_name,duration_seconds,mime_type,rights_status,created_at FROM video_records WHERE source='telegram_bot' AND rights_status='verified' ORDER BY created_at DESC LIMIT 100").bind().all<Record<string,unknown>>(),
-   env.TELEGRAM_CONFIG_DB.prepare("SELECT id,title,source_name,duration_seconds,mime_type,rights_status,created_at FROM video_records WHERE source='telegram_bot' AND rights_status='quarantined' ORDER BY created_at DESC LIMIT 100").bind().all<Record<string,unknown>>()
+   env.TELEGRAM_CONFIG_DB.prepare("SELECT id,title,source_name,duration_seconds,mime_type,rights_status,created_at FROM video_records WHERE source='telegram_bot' AND rights_status='verified' AND EXISTS (SELECT 1 FROM video_rights_reviews r WHERE r.video_id=video_records.id AND r.decision='verified') ORDER BY created_at DESC LIMIT 100").bind().all<Record<string,unknown>>(),
+   env.TELEGRAM_CONFIG_DB.prepare("SELECT id,title,source_name,duration_seconds,mime_type,rights_status,created_at FROM video_records WHERE source='telegram_bot' AND rights_status='quarantined' AND json_extract(metadata_json,'$.senderId')=? ORDER BY created_at DESC LIMIT 100").bind(userId).all<Record<string,unknown>>()
   ]);
   return studioJson({ok:true,userId,projects:projects.results||[],assets:assets.results||[],pending:pending.results||[]});
  }catch{return studioJson({ok:false,error:"Video Studio data could not be read from Preview D1."},503);}
