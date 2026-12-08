@@ -1,5 +1,6 @@
 import { getCookie, sessionCookie } from "./telegram-oidc";
-export interface StudioDb { prepare(sql:string): { bind(...values:unknown[]): { first<T>():Promise<T|null>; run():Promise<unknown>; all<T>():Promise<{results:T[]}> } } }
+export interface StudioStatement { bind(...values:unknown[]):StudioStatement; first<T>():Promise<T|null>; run():Promise<unknown>; all<T>():Promise<{results:T[]}> }
+export interface StudioDb { prepare(sql:string):StudioStatement; batch(statements:StudioStatement[]):Promise<unknown> }
 export interface StudioEnv { TELEGRAM_CONFIG_DB?: StudioDb }
 export async function studioUser(request:Request,env:StudioEnv):Promise<string|null>{
  const session=getCookie(request,sessionCookie); if(!session||!env.TELEGRAM_CONFIG_DB)return null;
