@@ -8,10 +8,12 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
  const videoId=typeof body.videoId==="string"?body.videoId:"",evidence=typeof body.evidence==="string"?body.evidence.trim().slice(0,2000):"";
  if(!videoId||evidence.length<12)return studioJson({ok:false,error:"Video ID and a rights/permission note of at least 12 characters are required."},400);
  try{
-  const asset=await env.TELEGRAM_CONFIG_DB.prepare("SELECT id FROM video_records WHERE id=? AND source='telegram_bot' AND rights_status='quarantined'").bind(videoId).first<{id:string}>();
-  if(!asset)return studioJson({ok:false,error:"Video not found or no longer quarantined."},404);
-  await env.TELEGRAM_CONFIG_DB.prepare("UPDATE video_records SET rights_status='verified',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(videoId).run();
-  await env.TELEGRAM_CONFIG_DB.prepare("INSERT INTO video_rights_reviews(id,video_id,reviewer_telegram_user_id,decision,evidence_note) VALUES(?,?,?,'verified',?) ON CONFLICT(video_id) DO UPDATE SET reviewer_telegram_user_id=excluded.reviewer_telegram_user_id,decision='verified',evidence_note=excluded.evidence_note,reviewed_at=CURRENT_TIMESTAMP").bind(crypto.randomUUID(),videoId,userId,evidence).run();
+  const asset=await env.TELEGRAM_CONFIG_DB.prepare("SELECT id FROM video_records WHERE id=? AND source='telegram_bot' AND rights_status='quarantined' AND json_extract(metadata_json,'$.senderId')=?").bind(videoId,userId).first<{id:string}>();
+  if(!asset)return studioJson({ok:false,error:"Video not found, already reviewed, or not submitted by this Telegram account."},404);
+  await env.TELEGRAM_CONFIG_DB.batch([
+   env.TELEGRAM_CONFIG_DB.prepare("INSERT INTO video_rights_reviews(id,video_id,reviewer_telegram_user_id,decision,evidence_note) VALUES(?,?,?,'verified',?) ON CONFLICT(video_id) DO UPDATE SET reviewer_telegram_user_id=excluded.reviewer_telegram_user_id,decision='verified',evidence_note=excluded.evidence_note,reviewed_at=CURRENT_TIMESTAMP").bind(crypto.randomUUID(),videoId,userId,evidence),
+   env.TELEGRAM_CONFIG_DB.prepare("UPDATE video_records SET rights_status='verified',updated_at=CURRENT_TIMESTAMP WHERE id=? AND rights_status='quarantined'").bind(videoId)
+  ]);
   return studioJson({ok:true,videoId,rightsStatus:"verified",attestedBy:userId});
  }catch{return studioJson({ok:false,error:"Rights verification could not be saved to Preview D1."},503);}
 };
