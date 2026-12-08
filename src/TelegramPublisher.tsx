@@ -12,6 +12,7 @@ export default function TelegramPublisher({ telegram, onCheck, checking }: Props
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [channelId, setChannelId] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -63,6 +64,20 @@ export default function TelegramPublisher({ telegram, onCheck, checking }: Props
     } finally { setBusy(false); }
   }
 
+  async function connectChannel() {
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch("/api/telegram/channel", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ chatId: channelId.trim() }) });
+      const result = await response.json() as { ok?: boolean; error?: string; channel?: { title?: string; username?: string } };
+      if (!response.ok || !result.ok) throw new Error(result.error || "Channel verification failed.");
+      setMessage("Đã xác minh channel " + (result.channel?.username ? "@" + result.channel.username : result.channel?.title || "") + " và quyền đăng bài của bot.");
+      setChannelId("");
+      await onCheck();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Không thể kết nối channel.");
+    } finally { setBusy(false); }
+  }
+
   async function enableWebhook() {
     setBusy(true); setMessage("");
     try {
@@ -76,7 +91,7 @@ export default function TelegramPublisher({ telegram, onCheck, checking }: Props
     } finally { setBusy(false); }
   }
 
-  const ready = Boolean(telegram?.configured && telegram?.publisher?.webhookSecretConfigured && telegram?.webhook?.url);
+  const ready = Boolean(telegram?.configured && telegram?.publisher?.webhookSecretConfigured && telegram?.webhook?.url && telegram?.publisher?.targetConfigured && telegram?.channel?.canPostMessages);
   return <div className="settings-layout">
     <section className="panel source-card">
       <div className="panel-head"><div><span className="panel-kicker">TELEGRAM AUTHORIZATION</span><h2>Send video → publish to channel</h2></div><span className="status-pill" data-state={authorized && telegram?.publisher?.targetConfigured ? "ok" : "idle"}>{authorized && telegram?.publisher?.targetConfigured ? "READY" : "SETUP REQUIRED"}</span></div>
@@ -108,8 +123,10 @@ export default function TelegramPublisher({ telegram, onCheck, checking }: Props
         <button className="btn btn-secondary" onClick={onCheck} disabled={checking}><RefreshCw size={14}/>{checking ? "Đang kiểm tra..." : "Refresh status"}</button>
       </div>
       <div className="config-block"><label>02 · KẾT NỐI CHANNEL ĐÍCH</label>
-        <p className="muted-copy">Đăng nhập không tự cấp quyền quản trị channel cho bot. Hãy thêm bot vào channel của bạn và cấp quyền Post Messages. Sau khi xác minh quyền bot, channel mới được đánh dấu là đã kết nối.</p>
-        <div className="safety-note"><ShieldCheck size={16}/><span>Bot token và webhook secret luôn nằm phía máy chủ. Telegram User ID được lấy từ phiên OIDC đã xác minh, không cần nhập thủ công.</span></div>
+        <p className="muted-copy">Thêm bot vào channel với quyền Administrator → Post Messages. Đăng nhập bằng chính tài khoản là chủ kênh hoặc quản trị viên, sau đó nhập username channel công khai.</p>
+        <div className="env-field"><label htmlFor="telegram-channel-id">CHANNEL USERNAME / PRIVATE CHAT ID</label><input id="telegram-channel-id" autoComplete="off" spellCheck={false} placeholder="@tenkenh hoặc -100…" value={channelId} onChange={e => setChannelId(e.target.value)}/></div>
+        <button className="btn btn-secondary" onClick={connectChannel} disabled={busy || !login.authenticated || !telegram?.configured || !channelId.trim()}><Link2 size={15}/>{busy ? "Đang xác minh..." : "Xác minh & kết nối channel"}</button>
+        <div className="safety-note"><ShieldCheck size={16}/><span>Ứng dụng tự kiểm tra quyền quản trị của tài khoản đăng nhập và quyền đăng bài của bot qua Telegram Bot API. Không cần nhập Telegram User ID.</span></div>
       </div>
       <div className="config-block"><label>03 · KIỂM TRA PUBLISH</label>
         <div className="source-facts">
