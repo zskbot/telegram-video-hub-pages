@@ -34,7 +34,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   try {
     const body = await request.json() as { chatId?: unknown };
     const chatId = typeof body.chatId === "string" ? body.chatId.trim() : "";
-    if (!/^@[A-Za-z0-9_]{5,}$/.test(chatId) && !/^-100\\d{6,}$/.test(chatId)) {
+    if (!/^@[A-Za-z0-9_]{5,}$/.test(chatId) && !/^-100\d{6,}$/.test(chatId)) {
       return json({ error: "Enter a public channel username such as @mychannel, or a private channel ID beginning with -100." }, 400);
     }
     const config = await readTelegramConfig(env, "primary");
@@ -82,7 +82,7 @@ export const onRequestDelete = async ({ request, env }: { request: Request; env:
   try {
     const body = await request.json() as { chatId?: unknown };
     const chatId = typeof body.chatId === "string" ? body.chatId.trim() : "";
-    if (!/^-100\\d{6,}$/.test(chatId)) return json({ error: "Invalid channel ID." }, 400);
+    if (!/^-100\d{6,}$/.test(chatId)) return json({ error: "Invalid channel ID." }, 400);
     await env.TELEGRAM_CONFIG_DB.prepare(
       "UPDATE telegram_sources SET status='paused', updated_at=CURRENT_TIMESTAMP WHERE chat_id=? AND added_by_telegram_user_id=?"
     ).bind(chatId, user.telegram_user_id).run();
