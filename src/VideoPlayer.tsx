@@ -28,8 +28,9 @@ export default function VideoPlayer() {
     const video = videoRef.current;
     if (!video || !source) return;
     setError("");
+    const isTelegram = source.startsWith("/api/studio/media/");
     const isHls = /\.m3u8(?:$|\?)/i.test(source);
-    setKind(isHls ? "HLS" : "MP4 / browser-supported video");
+    setKind(isTelegram ? "Telegram · rights verified" : isHls ? "HLS" : "MP4 / browser-supported video");
     let hls: Hls | undefined;
     if (isHls && Hls.isSupported()) {
       hls = new Hls({ enableWorker: true, lowLatencyMode: true });
