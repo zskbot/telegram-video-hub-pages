@@ -4,7 +4,7 @@ type Env = ConfigEnv & StudioEnv;
 export const onRequestGet=async({request,env,params}:{request:Request;env:Env;params:Record<string,string>})=>{
  if(!env.TELEGRAM_CONFIG_DB)return studioJson({ok:false,error:"Preview D1 is unavailable."},503);
  if(!(await studioUser(request,env)))return studioJson({ok:false,error:"Sign in with Telegram first."},401);
- const row=await env.TELEGRAM_CONFIG_DB.prepare("SELECT file_id,mime_type FROM video_records WHERE id=? AND source='telegram_bot' AND rights_status='verified' AND EXISTS (SELECT 1 FROM video_rights_reviews r WHERE r.video_id=video_records.id AND r.decision='verified')").bind(params.id).first<{file_id:string|null;mime_type:string|null}>();
+ const row=await env.TELEGRAM_CONFIG_DB.prepare("SELECT file_id,mime_type FROM video_records WHERE id=? AND source IN ('telegram_bot','telegram_channel') AND rights_status='verified' AND EXISTS (SELECT 1 FROM video_rights_reviews r WHERE r.video_id=video_records.id AND r.decision='verified')").bind(params.id).first<{file_id:string|null;mime_type:string|null}>();
  if(!row?.file_id)return studioJson({ok:false,error:"Only verified Telegram media can be played."},404);
  let config;try{config=await readTelegramConfig(env,"primary");}catch{return studioJson({ok:false,error:"Telegram source credentials are unavailable."},503);}
  if(!config?.botToken)return studioJson({ok:false,error:"Primary Telegram bot is not configured."},503);
