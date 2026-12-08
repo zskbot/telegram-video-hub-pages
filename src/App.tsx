@@ -69,7 +69,64 @@ function Overview({videos, telegram, onCheck, checking, onNavigate}: {videos: Vi
 }
 function Stat({icon:Icon,label,value,note}:any){return <div className="stat-card"><div className="stat-top"><span>{label}</span><Icon size={17}/></div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div>}
 function Library({videos,filter,setFilter}:any){return <section className="panel library-panel"><div className="panel-head"><div><span className="panel-kicker">MEDIA INDEX</span><h2>Video library</h2></div><button className="btn btn-secondary" onClick={()=>setFilter("All videos")}><SlidersHorizontal size={15}/> Reset filters</button></div><div className="filter-row"><div className="filter-tabs">{["All videos","Product","Education","Engineering","Design"].map(f=><button className={filter===f?"active":""} key={f} onClick={()=>setFilter(f)}>{f}</button>)}</div><span className="muted-label">{videos.length} RECORDS</span></div><div className="table-wrap"><table><thead><tr><th>VIDEO</th><th>SOURCE</th><th>CATEGORY</th><th>DURATION</th><th>RIGHTS STATUS</th></tr></thead><tbody>{videos.map((v:VideoRecord)=><tr key={v.id}><td><div className="table-title"><span className="table-thumb"><Film size={15}/></span><b>{v.title}</b></div></td><td>{v.source}</td><td>{v.category}</td><td>{v.duration}</td><td><span className="status-pill demo-pill">DEMO ONLY</span></td></tr>)}</tbody></table></div>{videos.length===0&&<div className="empty-state">No matching videos. Try another search or category.</div>}<div className="table-foot">Showing {videos.length} sample metadata records <span>Playback disabled until source rights and media URLs are verified.</span></div></section>}
-function Sources({telegram,onCheck,checking}:any){return <div className="settings-layout"><section className="panel source-card"><div className="panel-head"><div><span className="panel-kicker">SOURCE ADAPTER</span><h2>Telegram Bot API</h2></div><span className="status-pill" data-state={telegram?.configured&&!telegram.error?"ok":"idle"}>{telegram?.configured&&!telegram.error?"CONNECTED":"NOT CONFIGURED"}</span></div><div className="source-hero"><div className="integration-icon"><Bot size={28}/></div><div><h3>Official Telegram integration</h3><p>Use a bot you control, added to a channel or group where you have permission to access the content.</p></div></div><div className="config-block"><label>SERVER SECRET</label><div className="secret-field"><span>TELEGRAM_BOT_TOKEN</span><span className="secret-mask">••••••••••••••••</span></div><small>Paste the token only into the encrypted Settings form. The browser sends it directly to the Preview API; it is never stored in local browser storage or source code.</small></div><div className="source-facts"><div><span>API mode</span><b>Bot API</b></div><div><span>Session access</span><b>Bot-authorized only</b></div><div><span>Ingestion</span><b>Metadata adapter · pending</b></div></div><button className="btn btn-primary" onClick={onCheck} disabled={checking}><Activity size={15}/>{checking?"Testing...":"Test Telegram connection"}</button></section><section className="panel info-card"><span className="panel-kicker">IMPORTANT</span><h2>Access boundaries</h2><ul><li>Bot API does not enumerate arbitrary personal-account chats.</li><li>Add the bot to the specific channel or group and grant only the required permissions.</li><li>MTProto user sessions are not part of this deployment.</li><li>Unlicensed or unverified sources remain quarantined.</li></ul></section></div>}
+function Sources({telegram,onCheck,checking}:any){
+  const [sources,setSources]=useState<Array<{id:string;chat_id:string;title:string;username:string|null;status:string;last_message_at:string|null}>>([]);
+  const [channelId,setChannelId]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [loading,setLoading]=useState(true);
+  const [message,setMessage]=useState("");
+  const refreshSources=async()=>{
+    setLoading(true);
+    try{
+      const response=await fetch("/api/telegram/sources",{cache:"no-store",credentials:"same-origin"});
+      const result=await response.json();
+      if(!response.ok) throw new Error(result.error||"Không tải được danh sách channel.");
+      setSources(result.items||[]);
+    }catch(error){setMessage(error instanceof Error?error.message:"Không tải được danh sách channel.");}
+    finally{setLoading(false);}
+  };
+  useEffect(()=>{void refreshSources();},[]);
+  async function addSource(){
+    setBusy(true);setMessage("");
+    try{
+      const response=await fetch("/api/telegram/sources",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json",accept:"application/json"},body:JSON.stringify({chatId:channelId.trim()})});
+      const result=await response.json();
+      if(!response.ok||!result.ok) throw new Error(result.error||"Không thể thêm channel.");
+      setChannelId("");
+      setMessage("Đã thêm nguồn "+(result.source?.username?"@"+result.source.username:result.source?.title||result.source?.chat_id)+". Video mới sẽ được nhận qua webhook.");
+      await refreshSources();
+      await onCheck();
+    }catch(error){setMessage(error instanceof Error?error.message:"Không thể thêm channel.");}
+    finally{setBusy(false);}
+  }
+  async function pauseSource(chatId:string){
+    setBusy(true);setMessage("");
+    try{
+      const response=await fetch("/api/telegram/sources",{method:"DELETE",credentials:"same-origin",headers:{"content-type":"application/json",accept:"application/json"},body:JSON.stringify({chatId})});
+      const result=await response.json();
+      if(!response.ok||!result.ok) throw new Error(result.error||"Không thể tạm dừng nguồn.");
+      await refreshSources();
+    }catch(error){setMessage(error instanceof Error?error.message:"Không thể tạm dừng nguồn.");}
+    finally{setBusy(false);}
+  }
+  return <div className="settings-layout">
+    <section className="panel source-card">
+      <div className="panel-head"><div><span className="panel-kicker">TELEGRAM CHANNEL INGESTION</span><h2>Quản lý kênh nguồn</h2></div><span className="status-pill" data-state={telegram?.configured&&!telegram.error?"ok":"idle"}>{telegram?.configured&&!telegram.error?"BOT CONNECTED":"BOT NOT READY"}</span></div>
+      <div className="source-hero"><div className="integration-icon"><Bot size={28}/></div><div><h3>Thu thập video gần thời gian thực</h3><p>Thêm bot vào từng channel với quyền Administrator. Webhook sẽ nhận bài đăng video mới và lưu metadata vào Preview D1.</p></div></div>
+      <div className="config-block"><label>THÊM CHANNEL NGUỒN</label>
+        <div className="env-field"><label htmlFor="telegram-source-channel">PUBLIC USERNAME / PRIVATE CHANNEL ID</label><input id="telegram-source-channel" autoComplete="off" spellCheck={false} placeholder="@tenkenh hoặc -100..." value={channelId} onChange={e=>setChannelId(e.target.value)}/></div>
+        <div className="heading-actions"><button className="btn btn-primary" onClick={addSource} disabled={busy||!channelId.trim()||!telegram?.configured}> {busy?"Đang xác minh...":"Thêm và xác minh channel"} </button><button className="btn btn-secondary" onClick={()=>void refreshSources()} disabled={busy||loading}>Làm mới danh sách</button></div>
+      </div>
+      {message&&<div className="notice" role="status">{message}</div>}
+      <div className="config-block"><label>CHANNELS ĐÃ ĐĂNG KÝ · {sources.length}</label>
+        {loading?<p className="muted-copy">Đang tải danh sách nguồn...</p>:sources.length===0?<p className="muted-copy">Chưa có channel nguồn. Đăng nhập Telegram, thêm bot làm quản trị viên kênh rồi nhập @username hoặc ID.</p>:sources.map(source=><div className="check-row" key={source.id}><span><b>{source.username?"@"+source.username:source.title}</b><small> {source.chat_id} · {source.last_message_at?"Đã nhận bài đăng":"Chưa nhận video"} </small></span><span className="heading-actions"><b>{source.status==="active"?"ACTIVE":"PAUSED"}</b>{source.status==="active"&&<button className="btn btn-secondary" disabled={busy} onClick={()=>void pauseSource(source.chat_id)}>Tạm dừng</button>}</span></div>)}
+      </div>
+      <div className="source-facts"><div><span>Ingestion</span><b>CHANNEL POST WEBHOOK</b></div><div><span>Storage</span><b>PREVIEW D1</b></div><div><span>Rights</span><b>QUARANTINED</b></div></div>
+      <button className="btn btn-secondary" onClick={onCheck} disabled={checking}>{checking?"Đang kiểm tra...":"Kiểm tra kết nối bot"}</button>
+    </section>
+    <section className="panel info-card"><span className="panel-kicker">ACCESS BOUNDARIES</span><h2>Điều kiện thu thập</h2><ul><li>Bot API chỉ nhận bài đăng mới sau khi bot được thêm vào channel và webhook đã bật.</li><li>Bot phải là quản trị viên trong từng channel nguồn; tài khoản đăng nhập phải là chủ kênh hoặc quản trị viên.</li><li>Không tự đọc được lịch sử video cũ hoặc mọi kênh công khai mà bot chưa tham gia.</li><li>Video được ghi metadata và file_id; nội dung chưa tự động tải về kho media.</li><li>Nguồn mới được cách ly quyền sử dụng cho đến khi kiểm tra bản quyền.</li></ul><p className="muted-copy">Muốn quét lịch sử kênh công khai và đồng bộ nguồn mà bot không thể tham gia, cần connector MTProto riêng được ủy quyền; không thể giả lập bằng Bot API.</p></section>
+  </div>;
+}
 function Publisher({telegram,onCheck,checking}:any){
   const [settingUp,setSettingUp]=useState(false);
   const [message,setMessage]=useState("");
