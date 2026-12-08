@@ -17,11 +17,11 @@ export default function TelegramPublisher({ telegram, onCheck, checking }: Props
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const meResponse = await fetch("/api/auth/telegram/me", { cache: "no-store" });
+      const meResponse = await fetch("/api/auth/telegram/me", { cache: "no-store", credentials: "same-origin" });
       const me = await meResponse.json() as LoginState;
       setLogin(me);
       if (me.authenticated) {
-        const authResponse = await fetch("/api/telegram/authorize", { cache: "no-store" });
+        const authResponse = await fetch("/api/telegram/authorize", { cache: "no-store", credentials: "same-origin" });
         const auth = await authResponse.json() as AuthState;
         setAuthorized(Boolean(authResponse.ok && auth.authorized));
       } else {
@@ -39,7 +39,7 @@ export default function TelegramPublisher({ telegram, onCheck, checking }: Props
   async function authorize() {
     setBusy(true); setMessage("");
     try {
-      const response = await fetch("/api/telegram/authorize", { method: "POST", headers: { accept: "application/json" } });
+      const response = await fetch("/api/telegram/authorize", { method: "POST", credentials: "same-origin", headers: { accept: "application/json" } });
       const result = await response.json() as AuthState;
       if (!response.ok || !result.authorized) throw new Error(result.error || "Telegram authorization failed.");
       setAuthorized(true);
@@ -53,7 +53,7 @@ export default function TelegramPublisher({ telegram, onCheck, checking }: Props
   async function revoke() {
     setBusy(true); setMessage("");
     try {
-      const response = await fetch("/api/telegram/authorize", { method: "DELETE", headers: { accept: "application/json" } });
+      const response = await fetch("/api/telegram/authorize", { method: "DELETE", credentials: "same-origin", headers: { accept: "application/json" } });
       const result = await response.json() as AuthState;
       if (!response.ok) throw new Error(result.error || "Could not revoke authorization.");
       setAuthorized(false);
@@ -67,7 +67,7 @@ export default function TelegramPublisher({ telegram, onCheck, checking }: Props
   async function connectChannel() {
     setBusy(true); setMessage("");
     try {
-      const response = await fetch("/api/telegram/channel", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ chatId: channelId.trim() }) });
+      const response = await fetch("/api/telegram/channel", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ chatId: channelId.trim() }) });
       const result = await response.json() as { ok?: boolean; error?: string; channel?: { title?: string; username?: string } };
       if (!response.ok || !result.ok) throw new Error(result.error || "Channel verification failed.");
       setMessage("Đã xác minh channel " + (result.channel?.username ? "@" + result.channel.username : result.channel?.title || "") + " và quyền đăng bài của bot.");
@@ -81,7 +81,7 @@ export default function TelegramPublisher({ telegram, onCheck, checking }: Props
   async function enableWebhook() {
     setBusy(true); setMessage("");
     try {
-      const response = await fetch("/api/telegram/webhook/setup", { method: "POST", headers: { accept: "application/json" } });
+      const response = await fetch("/api/telegram/webhook/setup", { method: "POST", credentials: "same-origin", headers: { accept: "application/json" } });
       const result = await response.json() as { ok?: boolean; error?: string };
       if (!response.ok || !result.ok) throw new Error(result.error || "Webhook setup failed.");
       setMessage("Webhook đã được đăng ký và xác minh trên Telegram.");
