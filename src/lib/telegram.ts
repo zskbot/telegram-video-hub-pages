@@ -35,3 +35,14 @@ export function isAllowedPlaybackUrl(value: string): boolean {
   try { const url = new URL(value); return url.protocol === "https:" && (url.pathname.toLowerCase().endsWith(".m3u8") || url.pathname.toLowerCase().endsWith(".mp4")); }
   catch { return false; }
 }
+export async function getVideoRecords(): Promise<VideoRecord[]> {
+  const response = await fetch("/api/videos?limit=100", { headers: { accept: "application/json" }, cache: "no-store" });
+  const payload = await response.json().catch(() => ({})) as { ok?: boolean; items?: Array<Record<string, any>>; error?: string };
+  if (!response.ok || !payload.ok) throw new Error(payload.error || "Unable to load Preview video records.");
+  return (payload.items || []).map(row => ({
+    id: String(row.id), title: String(row.title || "Telegram video"), source: String(row.source_name || row.source),
+    category: String(row.rights_status || "quarantined"), duration: row.duration_seconds ? String(row.duration_seconds) + "s" : "—",
+    status: row.rights_status === "verified" ? "licensed" : "quarantined",
+    addedAt: String(row.message_date || row.created_at || ""), sourceType: String(row.source || "")
+  })) as VideoRecord[];
+}
